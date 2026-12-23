@@ -1,0 +1,67 @@
+.motion-skeleton {
+  position: relative;
+  display: block;
+  min-height: 12px;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: var(--radius-tag);
+  background: linear-gradient(135deg, var(--color-surface-raised), var(--color-surface));
+  isolation: isolate;
+  contain: paint;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+}
+
+.motion-skeleton-surface,
+.motion-skeleton-shimmer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.motion-skeleton-surface {
+  background: var(--color-text-primary);
+  opacity: 0.025;
+}
+
+.motion-skeleton-shimmer {
+  background: linear-gradient(
+    105deg,
+    transparent 15%,
+    color-mix(in srgb, var(--color-text-primary) 3%, transparent) 32%,
+    color-mix(in srgb, var(--color-text-primary) 12%, transparent) 50%,
+    color-mix(in srgb, var(--color-text-primary) 3%, transparent) 68%,
+    transparent 85%
+  );
+  opacity: 0;
+  will-change: transform;
+}
+
+.portal-loading-sweep {
+  animation: portal-shimmer var(--motion-shimmer-duration) var(--motion-shimmer-easing) infinite;
+}
+@keyframes portal-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-skeleton-shimmer {
+    display: none;
+    will-change: auto;
+  }
+  .portal-shimmer-sweep {
+    display: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

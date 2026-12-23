@@ -1,0 +1,15 @@
+# Member Reports and Report Batch Detail
+
+The scoped library at `#member-reports` follows the existing master tokens, shared GSAP route reveals/skeletons, bottom-right toasts and Lao/English runtime. Enterprise minimalism and category bar-chart guidance were verified through ui-ux-pro-max; generated marketing layout and replacement tokens were not applied.
+
+Three static batches contain nine exclusive validation rows: Matched 4, Unmatched 1, Duplicate 1, Conflicting 1, Incomplete 2. TEST_A batch 01 has one of each category; TEST_B batch 02 has one matched and one incomplete; reviewed TEST_A batch 03 has two matches. All timestamps follow their underlying requests and precede the portal's fixed 17 December 2026 10:15 ICT snapshot. Review completion is intake workflow context, never verified fraud feedback or model-training eligibility.
+
+ECharts horizontal bars and an equivalent visible count list follow the currently filtered batches. Detail validation summarizes the entire pinned batch revision. Records, Validation and History separate submitted claims, matching explanations, immutable original gateway context and review events. A selected row has a focusable inspector and an explicit return-to-rows control. Mobile cards replace tables; reduced motion uses shared infrastructure.
+
+Exact source resolution requires member, request ID, reference, time, amount and LAK currency. Only Matched/Conflicting examples resolve source links. Duplicate, incomplete and unmatched rows do not infer a transaction by reference. DEMO-201 resolves to Q-01 for TEST_A and Q-04 for TEST_B. The conflicting Q-02 claim says FAILED while the pinned original outcome remains SUCCESS; neither is overwritten. No outcome is promoted to a verified fraud label.
+
+Member-bank staff see TEST_A batches only, cannot select another member, and see only shared history and bank-facing provenance. ML report readers receive no restricted Transaction context or preview controls. Internal source links honor the existing workspace access matrix. Direct links independently resolve against permitted batches. Search/filter/sort persist across list/detail navigation and restore source reference focus and scroll.
+
+Submission/context controls are metadata-only previews. No file chooser, upload, batch mutation, review state, audit event, payment or label-store write is implemented. The former mutating Member Reports branch is removed; other older workspace prototypes are preserved.
+
+Validation: TypeScript and production build; 3/9/4/4 library metrics; per-batch category counts; exact and missing source matching; duplicate has no transaction link; conflict preserves original outcome; return focus; submission preview leaves batch count unchanged; TEST_B scope and cross-member denial; bank staff see two TEST_A batches and two shared events only; 375px mobile and reduced motion. See output/playwright/member-report*.png for screenshots. This is a UI mock and does not complete P08 production integration/UAT requirements.

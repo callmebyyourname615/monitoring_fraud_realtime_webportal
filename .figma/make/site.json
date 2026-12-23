@@ -1,0 +1,13 @@
+{
+  "description": "A secure portal for managing LMPS workflows and reviewing replay data, helping users coordinate tasks and access information in one place.",
+  "icons": {
+    "icon": "/favicon_io/favicon.ico"
+  },
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

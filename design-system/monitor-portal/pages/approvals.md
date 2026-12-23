@@ -1,0 +1,13 @@
+# Approvals and Approval Detail
+
+Scoped mock review queue at `#approvals`, following the existing master tokens, shared GSAP reveals/skeletons, and bottom-right toast system. Skill search verified the enterprise minimalism style and inline validation guidance; generated landing-page structure and replacement colors were not applied. Search/status/type/member filters, sorting, mobile cards, and list-return focus support operational review. Tables and explicit status labels suit the five-record queue; no decorative chart is needed.
+
+Fixtures include pending P-09 r2 and LI-03 r1, the historical APV-P07-DEMO approval, and separate archived returned/rejected scenarios. P-08 remains an unsubmitted draft. P-09 links to its actual policy and SIM-P09 missing-data evidence. LI-03 links to the pending watch entry and fictional supporting reference; it grants no blocking authority. Unknown before-values remain missing. Archived snapshots have no invented current-record links.
+
+Detail views separate Overview, Changes, Evidence and Activity. Only a different SUP-02 identity in the Supervisor role can preview a pending review. Closed, expired, assigned-to-another and self-review cases expose no review controls. Missing required evidence disables approval, while eligible independent reviewers can preview return/rejection. The approval preview for LI-03 does not activate the entry. Required review reason and exact-revision/scope confirmation precede feedback; whitespace-only reasons have inline errors. No approval, policy, list, payment or audit state is mutated.
+
+Existing Access-generated proposal IDs are adapted into the new queue without fabricating timestamps or verified evidence. Their source state remains untouched. Role-restricted source records use the existing access-aware link helper. P-09 and P-07 policy detail links lead to their corresponding review records. Member-bank staff remain excluded from Approvals.
+
+Lao/English interface labels and canonical filter values use the shared locale runtime. Sample evidence narratives retain source text where appropriate. Snapshot eligibility is evaluated at 17 Dec 2026 10:15 ICT consistently with the portal, not the current wall clock.
+
+Validation: TypeScript and production build; five initial rows; two pending and two TEST_B records; self-review denial; supervisor approval preview leaves Pending review unchanged; P-09 approval disabled; five change rows and two source links; preserved filters and return focus; foreign-record denial; Lao mobile layout and reduced motion. UI fixtures do not complete P08 production authorization, audit or UAT requirements.

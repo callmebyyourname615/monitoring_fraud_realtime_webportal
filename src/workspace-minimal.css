@@ -1,0 +1,375 @@
+/* Shared presentation for the reviewed workspace pages, including their details.
+   Keep the Webportal tokens and each page's responsive/interaction structure. */
+.workspace-minimal.al-page {
+  --workspace-gutter: 20px;
+  min-width: 0;
+  max-width: 1800px;
+  gap: 20px;
+  padding-block: 0 24px;
+}
+.workspace-minimal :is(.al-card, .cs-followup-card, .ac-coverage) {
+  border: 1px solid var(--color-surface-raised);
+  border-radius: var(--radius-input);
+  background: var(--color-background);
+  box-shadow: none;
+}
+.workspace-minimal .al-card > .al-card-heading {
+  align-items: center;
+  gap: 12px;
+  padding: var(--workspace-gutter);
+}
+.workspace-minimal .al-card-heading h2 {
+  font-size: var(--font-size-section);
+  font-weight: var(--font-weight-bold);
+}
+.workspace-minimal :is(.al-card-body, .lb-card-body) {
+  padding-inline: var(--workspace-gutter);
+  padding-bottom: var(--workspace-gutter);
+}
+
+/* Summary figures follow the open, divided strip in Member Bank Monitoring. */
+.workspace-minimal .al-metrics {
+  gap: 0;
+  padding-block: 16px;
+  border-block: 1px solid var(--color-surface-raised);
+}
+.workspace-minimal .al-metrics > .al-metric {
+  gap: 6px;
+  padding: 0 24px;
+  border: 0;
+  border-left: 1px solid var(--color-surface-raised);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.workspace-minimal .al-metrics > .al-metric:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.workspace-minimal .al-metrics > .al-metric:last-child {
+  padding-right: 0;
+}
+.workspace-minimal .al-metrics > button.al-metric:hover,
+.workspace-minimal .al-metrics > button.al-metric[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--color-surface-raised) 20%, transparent);
+}
+.workspace-minimal .al-metric > span {
+  font-size: 12px;
+}
+.workspace-minimal .al-metric > strong {
+  font-size: 30px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.3;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+.workspace-minimal .al-detail-summary {
+  border-inline: 0;
+  border-radius: 0;
+  border-block-color: var(--color-surface-raised);
+  background: transparent;
+  padding-block: 16px;
+}
+
+/* Field geometry and the existing grids stay intact at every breakpoint. */
+.workspace-minimal
+  :is(
+    .al-field input,
+    .al-field select,
+    .al-field textarea,
+    .al-fixed-member,
+    .al-results-heading select
+  ) {
+  background: var(--color-background);
+  border-color: var(--color-surface-raised);
+  border-radius: var(--radius-input);
+  font-size: 13px;
+}
+.workspace-minimal .al-field {
+  font-size: 12px;
+  gap: 6px;
+}
+.workspace-minimal
+  :is(
+    .al-search-grid,
+    .al-filter-toolbar,
+    .al-advanced,
+    .al-results-heading,
+    .cs-filters,
+    .cs-queue-tools,
+    .ap-filters,
+    .ap-queue-tools,
+    .ac-filters,
+    .ac-queue-tools,
+    .rl-filters,
+    .rl-mode-row,
+    .ls-filters,
+    .ls-queue-tools,
+    .pl-filters,
+    .pl-result,
+    .sm-filters,
+    .sm-result-count,
+    .av-filters,
+    .av-result,
+    .rp-filters,
+    .rp-results,
+    .rp-row-filter,
+    .lb-filters,
+    .lb-result
+  ) {
+  padding-inline: var(--workspace-gutter);
+}
+.workspace-minimal
+  :is(.al-queue-footer, .cs-queue-footer, .ap-queue-footer, .ac-queue-footer, .ls-queue-footer) {
+  padding-inline: var(--workspace-gutter);
+  border-top-color: var(--color-surface-raised);
+}
+
+/* Quiet tabs keep the selected state explicit through text and an underline. */
+.workspace-minimal
+  :is(
+    .al-status-filters,
+    .cs-views,
+    .ap-views,
+    .ac-views,
+    .ls-views,
+    .rl-mode-row > div,
+    .rl-surface-toggle,
+    .al-detail-tabs
+  ) {
+  gap: 8px 20px;
+}
+.workspace-minimal :is(.cs-views, .ap-views, .ac-views, .ls-views) {
+  padding-inline: var(--workspace-gutter);
+  padding-bottom: 0;
+  border-bottom-color: var(--color-surface-raised);
+}
+.workspace-minimal :is(.rl-surface-toggle, .al-detail-tabs) {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-surface-raised);
+  border-radius: 0;
+}
+.workspace-minimal
+  :is(
+    .al-status-filters,
+    .cs-views,
+    .ap-views,
+    .ac-views,
+    .ls-views,
+    .rl-mode-row > div,
+    .rl-surface-toggle,
+    .al-detail-tabs
+  )
+  > button {
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: var(--font-weight-regular);
+}
+.workspace-minimal
+  :is(
+    .al-status-filters,
+    .cs-views,
+    .ap-views,
+    .ac-views,
+    .ls-views,
+    .rl-mode-row > div,
+    .rl-surface-toggle,
+    .al-detail-tabs
+  )
+  > button:is([aria-pressed="true"], [aria-current="page"]) {
+  color: var(--color-focus);
+  border-bottom-color: var(--color-focus);
+  background: transparent;
+}
+.workspace-minimal
+  :is(
+    .al-status-filters,
+    .cs-views,
+    .ap-views,
+    .ac-views,
+    .ls-views,
+    .rl-mode-row > div,
+    .rl-surface-toggle,
+    .al-detail-tabs
+  )
+  > button:hover {
+  color: var(--color-text-primary);
+}
+.workspace-minimal
+  :is(.al-status-filters, .cs-views, .ap-views, .ac-views, .ls-views)
+  > button
+  > span {
+  background: transparent;
+  padding-inline: 0;
+  min-width: auto;
+  border-radius: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+/* Status meaning stays in the icon and label; avoid stacked tinted badges. */
+.workspace-minimal :is(.al-pill, .tx-status, .tx-mode) {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: var(--font-weight-regular);
+  white-space: normal;
+}
+
+/* Match the shared DataTable, keeping column sizes, alignment and mobile views. */
+.workspace-minimal table {
+  font-size: var(--font-size-label);
+}
+.workspace-minimal table th {
+  padding: 10px 12px;
+  border-block: 1px solid var(--color-surface-raised);
+  background: color-mix(in srgb, var(--color-background) 30%, transparent);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+}
+.workspace-minimal table td {
+  padding: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-surface-raised) 70%, transparent);
+  font-size: var(--font-size-label);
+  vertical-align: top;
+}
+.workspace-minimal table :is(th, td):first-child {
+  padding-left: var(--workspace-gutter);
+}
+.workspace-minimal table :is(th, td):last-child {
+  padding-right: var(--workspace-gutter);
+}
+.workspace-minimal table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.workspace-minimal table tbody th {
+  border-top: 0;
+  background: transparent;
+}
+.workspace-minimal table tbody tr:hover {
+  background: color-mix(in srgb, var(--color-surface-raised) 20%, transparent);
+}
+.workspace-minimal :is(.al-reference, .cs-reference, .ap-reference, .ac-reference, .ls-reference) {
+  font-size: var(--font-size-label);
+}
+.workspace-minimal .al-reference > svg {
+  opacity: 1;
+}
+.workspace-minimal :is(.cs-detail-strip, .ap-detail-strip, .ac-detail-strip, .ls-detail-strip),
+.workspace-minimal
+  :is(.cs-detail-strip, .ap-detail-strip, .ac-detail-strip, .ls-detail-strip)
+  > div,
+.workspace-minimal
+  :is(.cs-tabs, .ap-tabs, .ac-tabs, .ls-tabs, .rl-mode-row, .rl-legend, .rl-map-summary) {
+  border-color: var(--color-surface-raised);
+}
+.workspace-minimal
+  :is(
+    .rl-graph-tools,
+    .rl-legend,
+    .rl-map-summary,
+    .rl-evidence-id,
+    .al-related,
+    .cs-related,
+    .ap-related,
+    .ac-related
+  ) {
+  padding-inline: var(--workspace-gutter);
+}
+.workspace-minimal
+  :is(
+    .al-mobile-list,
+    .cs-mobile-list,
+    .ap-mobile-list,
+    .ac-mobile-list,
+    .ls-mobile-list,
+    .sm-mobile-list
+  )
+  > li {
+  padding-inline: var(--workspace-gutter);
+  border-color: color-mix(in srgb, var(--color-surface-raised) 70%, transparent);
+}
+.workspace-minimal :is(.av-mobile, .rp-mobile) {
+  gap: 0;
+  padding: 0;
+}
+.workspace-minimal :is(.av-mobile, .rp-mobile) > article {
+  padding-inline: var(--workspace-gutter);
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-surface-raised) 70%, transparent);
+  border-radius: 0;
+}
+.workspace-minimal :is(.al-member-tag, .al-small-tag) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-size: 12px;
+}
+.workspace-minimal :is(.ac-coverage, .cs-followup-card) {
+  padding: var(--workspace-gutter);
+}
+.workspace-minimal :is(.al-related-icon, .cs-related-icon, .ap-review-banner > span:first-child) {
+  background: transparent;
+  border-radius: 0;
+}
+
+@media (max-width: 600px) {
+  .workspace-minimal .sm-count-table table {
+    table-layout: fixed;
+  }
+  .workspace-minimal .sm-count-table table :is(th, td) {
+    padding: 8px 4px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .workspace-minimal .sm-count-table table :is(th, td):first-child {
+    width: 34%;
+  }
+  .workspace-minimal.al-page {
+    --workspace-gutter: 16px;
+  }
+  .workspace-minimal .al-metrics {
+    gap: 16px 0;
+  }
+  .workspace-minimal .al-metrics > .al-metric {
+    padding-inline: 16px;
+  }
+  .workspace-minimal .al-metrics > .al-metric:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .workspace-minimal .al-metrics > .al-metric:nth-child(even) {
+    padding-right: 0;
+  }
+  .workspace-minimal .al-metrics > .al-metric:nth-child(n + 3) {
+    padding-top: 16px;
+    border-top: 1px solid var(--color-surface-raised);
+  }
+  .workspace-minimal .al-metric > strong {
+    font-size: 28px;
+  }
+  .workspace-minimal
+    :is(
+      .al-status-filters,
+      .cs-views,
+      .ap-views,
+      .ac-views,
+      .ls-views,
+      .rl-mode-row > div,
+      .rl-surface-toggle,
+      .al-detail-tabs
+    ) {
+    column-gap: 16px;
+  }
+}

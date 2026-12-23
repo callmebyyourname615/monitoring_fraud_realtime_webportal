@@ -1,0 +1,96 @@
+@import url('https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Noto+Sans+Lao:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import './tokens.css';
+@import './animation/motion.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-shell: var(--color-background);
+  --color-panel: var(--color-surface);
+  --color-line: var(--color-surface-raised);
+  --color-edge: var(--color-border);
+  --color-ink: var(--color-text-primary);
+  --color-sub: var(--color-text-secondary);
+  --color-blue: var(--color-primary);
+  --color-blue-hover: var(--color-primary-hover);
+  --color-focus-ring: var(--color-focus);
+  --color-allow: var(--status-success);
+  --color-monitor: var(--status-monitor);
+  --color-block: var(--status-block);
+  --radius-panel: var(--radius-card);
+  --radius-control: var(--radius-button);
+  --radius-field: var(--radius-input);
+  --text-label: var(--font-size-label);
+  --text-section: var(--font-size-section);
+  --text-title: var(--font-size-title);
+}
+
+:root {
+  --color-action-primary: var(--color-primary);
+  --radius: 1rem;
+  --accent: oklch(0.89 0 0);
+  --destructive-foreground: oklch(0.985 0 0);
+  --status-success: #54C995;
+  --status-monitor: #E4B65F;
+  --status-block: #E87575;
+}
+.dark {
+  --background: oklch(0.125 0 0);
+  --accent: oklch(0.229 0 0);
+  --destructive-foreground: oklch(0.985 0 0);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    font-family: var(--font-family), "Noto Sans Lao", sans-serif;
+    color: var(--color-text-primary);
+    background: var(--color-background);
+    font-size: var(--font-size-label);
+    line-height: var(--font-line-body);
+    font-variant-numeric: tabular-nums;
+    color-scheme: dark;
+  }
+
+  button:not(:disabled), summary, select { cursor: pointer; }
+  button, a { transition: color var(--motion-duration) var(--motion-easing), background-color var(--motion-duration) var(--motion-easing), border-color var(--motion-duration) var(--motion-easing); }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer base {
+  html[lang="lo"] body { line-height: 1.7; }
+  html[lang="lo"] :is(h1,h2,h3) { line-height: 1.6; }
+}
+html[lang="lo"] :is(.al-pill,.tx-status,.tx-mode) { white-space: normal; }

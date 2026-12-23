@@ -1,0 +1,208 @@
+.rs-filters {
+  display: grid;
+  grid-template-columns: minmax(190px, 1.7fr) repeat(2, minmax(145px, 1fr)) minmax(100px, 0.7fr);
+  gap: 16px;
+  padding: 0 20px 16px;
+}
+.rs-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 0 20px 16px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+.rs-result > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rs-result select {
+  max-width: 200px;
+}
+.rs-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  max-width: 100%;
+}
+.rs-state svg {
+  flex-shrink: 0;
+  color: var(--rs-tone);
+}
+.rs-tone-success {
+  --rs-tone: var(--status-success);
+}
+.rs-tone-warning {
+  --rs-tone: var(--status-monitor);
+}
+.rs-tone-error {
+  --rs-tone: var(--status-block);
+}
+.rs-tone-neutral {
+  --rs-tone: var(--color-text-secondary);
+}
+.rs-banks {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.rs-banks > .rt-bank-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 36px;
+  background: white;
+  padding: 3px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+.rs-banks img,
+.rs-own-bank img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+.rs-banks > .rt-bank-logo > span {
+  color: var(--color-primary);
+  font-size: 10px;
+}
+.rs-banks > svg {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+.rs-flag {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  min-height: 26px;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-bold);
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  border-radius: 5px;
+}
+.rs-flag-one {
+  color: var(--status-monitor);
+  background: color-mix(in srgb, var(--status-monitor) 8%, transparent);
+}
+.rs-amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-bold);
+  font-size: 17px;
+  white-space: nowrap;
+}
+.rs-page .rv-stats dd {
+  font-size: clamp(22px, 1.7vw, 28px);
+}
+.rs-explanation {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.rs-explanation > svg {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+.rs-explanation strong {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-bold);
+}
+.rs-own-bank {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  align-self: end;
+  min-height: 44px;
+}
+.rs-own-bank > .rt-bank-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 36px;
+  padding: 3px;
+  border-radius: 5px;
+  background: white;
+}
+.rs-detail-route {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding-block: 16px;
+  border-block: 1px solid var(--color-surface-raised);
+}
+.rs-detail-route > div > strong {
+  font-weight: var(--font-weight-bold);
+  font-size: 17px;
+}
+.rs-detail-route small,
+.rs-detail-amount > span {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  margin-top: 6px;
+}
+.rs-detail-amount {
+  margin-left: auto;
+  text-align: right;
+}
+.rs-detail-amount strong {
+  display: block;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.rs-page .rv-state {
+  max-width: 100%;
+}
+.rs-page table {
+  table-layout: fixed;
+}
+@media (max-width: 1100px) {
+  .rs-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rs-filters .rv-search {
+    grid-column: 1/-1;
+  }
+  .rs-filters label:last-child {
+    grid-column: auto;
+  }
+}
+@media (max-width: 600px) {
+  .rs-filters {
+    padding-inline: 16px;
+    gap: 12px;
+  }
+  .rs-filters label:last-child {
+    grid-column: 1/-1;
+  }
+  .rs-detail-route {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .rs-detail-amount {
+    flex-basis: 100%;
+    margin-left: 0;
+    text-align: left;
+  }
+  .rs-page .rv-stats dd {
+    font-size: 22px;
+  }
+  .rs-result {
+    padding-inline: 16px;
+  }
+}
