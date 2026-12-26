@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type RefObject } from "react";
+import { useLayoutEffect, useState, type CSSProperties, type RefObject } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -35,6 +35,8 @@ export interface AnimatedBeamProps {
   startYOffset?: number;
   endXOffset?: number;
   endYOffset?: number;
+  /** Change this value whenever sibling nodes are added, removed, or reordered to force re-measurement. */
+  layoutKey?: string | number;
   className?: string;
 }
 
@@ -74,39 +76,80 @@ export function AnimatedBeam({
   startYOffset = 0,
   endXOffset = 0,
   endYOffset = 0,
+  layoutKey,
   className,
 }: AnimatedBeamProps) {
   const [geometry, setGeometry] = useState<Geometry | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const container = containerRef.current;
     const from = fromRef.current;
     const to = toRef.current;
     if (!container || !from || !to) return;
 
+    let rafId = 0;
     const measure = () => {
       const box = container.getBoundingClientRect();
       const a = from.getBoundingClientRect();
       const b = to.getBoundingClientRect();
+      if (box.width <= 0 || box.height <= 0 || a.width <= 0 || b.width <= 0) return;
       const x1 = a.left - box.left + a.width / 2 + startXOffset;
       const y1 = a.top - box.top + a.height / 2 + startYOffset;
       const x2 = b.left - box.left + b.width / 2 + endXOffset;
       const y2 = b.top - box.top + b.height / 2 + endYOffset;
       const reach = (x2 - x1) / 2;
-      setGeometry({
+      const next: Geometry = {
         width: box.width,
         height: box.height,
         d: `M ${x1},${y1} C ${x1 + reach},${y1 - curvature} ${x2 - reach},${y2 - curvature} ${x2},${y2}`,
-      });
+      };
+      setGeometry((prev) =>
+        prev && prev.width === next.width && prev.height === next.height && prev.d === next.d
+          ? prev
+          : next,
+      );
+    };
+
+    const scheduleMeasure = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(measure);
     };
 
     measure();
-    const observer = new ResizeObserver(measure);
+    scheduleMeasure();
+
+    const observer = new ResizeObserver(scheduleMeasure);
     observer.observe(container);
     observer.observe(from);
     observer.observe(to);
-    return () => observer.disconnect();
-  }, [containerRef, fromRef, toRef, curvature, startXOffset, startYOffset, endXOffset, endYOffset]);
+    if (from.parentElement) observer.observe(from.parentElement);
+    if (from.parentElement?.parentElement) observer.observe(from.parentElement.parentElement);
+    if (to.parentElement) observer.observe(to.parentElement);
+    if (to.parentElement?.parentElement) observer.observe(to.parentElement.parentElement);
+
+    window.addEventListener("resize", scheduleMeasure);
+    let fontsCancelled = false;
+    document.fonts?.ready.then(() => {
+      if (!fontsCancelled) scheduleMeasure();
+    });
+
+    return () => {
+      fontsCancelled = true;
+      cancelAnimationFrame(rafId);
+      observer.disconnect();
+      window.removeEventListener("resize", scheduleMeasure);
+    };
+  }, [
+    containerRef,
+    fromRef,
+    toRef,
+    curvature,
+    startXOffset,
+    startYOffset,
+    endXOffset,
+    endYOffset,
+    layoutKey,
+  ]);
 
   if (!geometry) return null;
 

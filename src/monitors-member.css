@@ -95,10 +95,14 @@
 .mm-beam-canvas {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(176px, 230px) 1fr minmax(176px, 230px);
+  grid-template-columns: minmax(196px, 248px) minmax(180px, 1fr) minmax(196px, 248px);
   align-items: center;
   min-height: 460px;
-  padding: 0.75rem 0.25rem;
+  padding: 0.75rem 0.75rem;
+}
+
+.mm-beam-canvas > svg {
+  z-index: 1;
 }
 
 .mm-col {
@@ -120,6 +124,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
+  max-width: 100%;
   background: transparent;
   border: 0;
   padding: 0.12rem 0.25rem;
@@ -173,6 +178,14 @@
   height: 100%;
 }
 
+.mm-circle-inner .rt-bank-logo > span {
+  color: #0f172a;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
 .mm-circle-inner img {
   width: 100%;
   height: 100%;
@@ -211,6 +224,9 @@
   font-weight: 700;
   color: var(--color-ink, #f8fafc);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 142px;
 }
 
 .mm-node-sub {
@@ -410,6 +426,13 @@ button.mm-subitem:hover {
   background: #ffffff;
   padding: 2px;
   overflow: hidden;
+}
+
+.mm-bank-cell .rt-bank-logo > span {
+  color: #0f172a;
+  font-size: 0.48rem;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .mm-bank-cell img {

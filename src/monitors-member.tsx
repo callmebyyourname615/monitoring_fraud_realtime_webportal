@@ -1,4 +1,4 @@
-import { createRef, useEffect, useMemo, useRef, useState } from "react";
+import { createRef, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { AnimatedBeam } from "@/components/ui/honest-animated-beam";
 import BankLogo from "./bank-logo";
 import { createCorePortalClient } from "./core-adapter/client";
@@ -99,14 +99,15 @@ export default function MonitorsMember({ o }: { o: Ops }) {
   const [lastSyncClock, setLastSyncClock] = useState<string>("");
   const containerRef = useRef<HTMLDivElement>(null);
   const hubRef = useRef<HTMLDivElement>(null);
-  const leftRefs = useMemo(
-    () => Array.from({ length: MAX_SIDE_SLOTS }, () => createRef<HTMLSpanElement>()),
-    [],
-  );
-  const rightRefs = useMemo(
-    () => Array.from({ length: MAX_SIDE_SLOTS }, () => createRef<HTMLSpanElement>()),
-    [],
-  );
+  const bankRefsMap = useRef<Map<string, RefObject<HTMLSpanElement | null>>>(new Map());
+  const getBankRef = (code: string): RefObject<HTMLSpanElement | null> => {
+    let ref = bankRefsMap.current.get(code);
+    if (!ref) {
+      ref = createRef<HTMLSpanElement>();
+      bankRefsMap.current.set(code, ref);
+    }
+    return ref;
+  };
 
   // Sync live Core rows from parent state (strictly zero mock fallback)
   useEffect(() => {
@@ -338,6 +339,11 @@ export default function MonitorsMember({ o }: { o: Ops }) {
     ? corridorStats.filter((c) => c.from === selectedBank || c.to === selectedBank)
     : corridorStats.slice(0, 12);
 
+  const beamLayoutKey = [
+    leftBanks.map((b) => b.code).join(","),
+    rightBanks.map((b) => b.code).join(","),
+  ].join("|");
+
   const toggleBank = (code: string) =>
     setSelectedBank((prev) => (prev === code ? "" : code));
 
@@ -449,7 +455,7 @@ export default function MonitorsMember({ o }: { o: Ops }) {
                         {bank.totalTx.toLocaleString("en-US")} · {pct(bank.success, bank.known)}
                       </span>
                     </span>
-                    <span ref={leftRefs[idx]} className="mm-circle" aria-hidden="true">
+                    <span ref={getBankRef(bank.code)} className="mm-circle" aria-hidden="true">
                       <span className="mm-circle-inner">
                         <BankLogo bank={bank.code} />
                       </span>
@@ -493,7 +499,7 @@ export default function MonitorsMember({ o }: { o: Ops }) {
                     onClick={() => toggleBank(bank.code)}
                     className="mm-node-row"
                   >
-                    <span ref={rightRefs[idx]} className="mm-circle" aria-hidden="true">
+                    <span ref={getBankRef(bank.code)} className="mm-circle" aria-hidden="true">
                       <span className="mm-circle-inner">
                         <BankLogo bank={bank.code} />
                       </span>
@@ -522,8 +528,9 @@ export default function MonitorsMember({ o }: { o: Ops }) {
                 <AnimatedBeam
                   key={`beam-L-${bank.code}`}
                   containerRef={containerRef}
-                  fromRef={leftRefs[idx]}
+                  fromRef={getBankRef(bank.code)}
                   toRef={hubRef}
+                  layoutKey={beamLayoutKey}
                   reverse={bank.incoming > bank.outgoing}
                   duration={3.8}
                   delay={idx * 0.45}
@@ -545,7 +552,8 @@ export default function MonitorsMember({ o }: { o: Ops }) {
                   key={`beam-R-${bank.code}`}
                   containerRef={containerRef}
                   fromRef={hubRef}
-                  toRef={rightRefs[idx]}
+                  toRef={getBankRef(bank.code)}
+                  layoutKey={beamLayoutKey}
                   reverse={bank.outgoing > bank.incoming}
                   duration={3.8}
                   delay={idx * 0.45 + 0.35}
