@@ -1,4 +1,4 @@
-# MonitorPortal — AI & Engineering Handoff (Delivery 80 packaged; app01 currently on Delivery 77)
+# MonitorPortal — AI & Engineering Handoff (Delivery 81 packaged; app01 currently on Delivery 77)
 
 ## Current State
 - **Streamlined 11-Page / 4-Group Navigation (`src/demo-data.ts`, `src/App.tsx`, `src/operations.tsx`):**
@@ -18,6 +18,9 @@
 - **Lao Explanations & 27 LAPNet Bank Logos:**
   - `src/rule-explanations.ts` + `src/i18n/locales/translations.properties` cover all 58 official rules (`R001–R050`, `C001–C008`) plus adaptive detectors (`A001–A008`) in natural institutional Lao.
   - `public/banks/` + `src/bank-logo.tsx` include all 27 LAPNet member bank logos (including custom `umoney-mb.png` and `mjb.jpg`).
+- **Reports & Analytics (`src/reports-analytics.tsx` & `src/reporting-data.ts`):**
+  - Live Core aggregation (`buildLiveReportingBuckets`, `buildLiveReportingSnapshots`, dynamic `reportingByRoute`) computes KPI cards, transaction trend charts, outcome donuts, directed bank-route tables, and daily breakdowns directly from live Core transactions/alerts with dynamic ICT date bounds.
+  - Real UTF-8 BOM `.csv` download (`buildReportingCsv`) and printable PDF (`window.print()`) via the Export report dialog.
 - **WhatsApp (`src/whatsapp.tsx` & `src/whatsapp-dialogs.tsx`):**
   - Production mode uses live `/api/portal/whatsapp*` HTTP service backed by WAHA Gateway (zero mock fallback; fails closed with `503 unavailable` when gateway is offline).
 

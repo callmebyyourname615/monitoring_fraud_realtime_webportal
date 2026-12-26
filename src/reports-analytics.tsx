@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type Dispatch, type SetStateAction } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { canSee } from "./demo-data";
 import BankLogo, { liveBanks } from "./bank-logo";
 import { Skeleton } from "./animation";
@@ -16,7 +16,11 @@ import {
 } from "./review-ui";
 import {
   aggregateReporting,
+  buildLiveReportingBuckets,
+  buildLiveReportingSnapshots,
+  buildReportingCsv,
   canReadReportingSnapshot,
+  filterReportingBuckets,
   initialReportingFilters,
   knownOutcomeRate,
   outstandingReversals,
@@ -30,6 +34,8 @@ import {
   reportingSnapshotCriteria,
   reportingSnapshots,
   selectReportingBuckets,
+  shiftIsoDate,
+  todayIctDate,
   validReportingRange,
   type ReportingAccess,
   type ReportingBucket,
@@ -325,8 +331,34 @@ function ExportPreview({
   o: Ops;
 }) {
   const [format, setFormat] = useState("CSV");
+  const coreActive = Boolean(o.core?.active);
+  const runExport = () => {
+    if (format === "CSV") {
+      const csv = buildReportingCsv(criteria, rows);
+      const csvMime = ["text/csv", "charset=utf-8"].join(";");
+      const blob = new Blob([csv], { type: csvMime });
+      const url = URL.createObjectURL(blob);
+      const bankSlug =
+        criteria.bank === reportingAllBanks
+          ? "all-members"
+          : criteria.bank.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `lmps-report-${bankSlug}-${criteria.from}-to-${criteria.to}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      close();
+      o.announce("Report downloaded.", "success");
+      return;
+    }
+    close();
+    window.setTimeout(() => window.print(), 150);
+    o.announce(coreActive ? "Report downloaded." : "Export preview complete. No file was created.", "info");
+  };
   return (
-    <Dialog title="Export preview" close={close}>
+    <Dialog title={coreActive ? "Export report" : "Export preview"} close={close}>
       <div className="ra-export">
         <Facts
           items={[
@@ -350,14 +382,8 @@ function ExportPreview({
         </label>
         <div className="rv-actions">
           <Button onClick={close}>Cancel</Button>
-          <Button
-            primary
-            onClick={() => {
-              close();
-              o.announce("Export preview complete. No file was created.", "info");
-            }}
-          >
-            Preview export
+          <Button primary onClick={runExport}>
+            {coreActive ? "Download report" : "Preview export"}
             <Icon name="file" size={15} />
           </Button>
         </div>
@@ -369,15 +395,23 @@ function ReportDetail({
   report,
   o,
   access,
+  liveBuckets,
 }: {
   report: ReportingSnapshot;
   o: Ops;
   access: ReportingAccess;
+  liveBuckets: ReportingBucket[] | null;
 }) {
   const [tab, setTab] = useState("Overview"),
     [exporting, setExporting] = useState(false);
   const criteria = reportingSnapshotCriteria(report);
-  const rows = report.status === "Ready" ? selectReportingBuckets(access, criteria) : [];
+  const rows =
+    report.status === "Ready"
+      ? liveBuckets
+        ? filterReportingBuckets(liveBuckets, access, criteria)
+        : selectReportingBuckets(access, criteria)
+      : [];
+  const coreActive = Boolean(liveBuckets);
   return (
     <>
       <Button className="w-fit" onClick={() => o.go("Reports & Analytics")}>
@@ -395,7 +429,7 @@ function ReportDetail({
               onClick={() => setExporting(true)}
             >
               <Icon name="file" size={15} />
-              Export preview
+              {coreActive ? "Export report" : "Export preview"}
             </Button>
           </div>
         }
@@ -447,7 +481,7 @@ function ReportDetail({
             <div className="rv-body">
               <Facts
                 items={[
-                  ["Data source", "Independent synthetic reporting ledger"],
+                  ["Data source", coreActive ? "Live Core observation ledger" : "Independent synthetic reporting ledger"],
                   ["Aggregation", "Daily cross-bank aggregates"],
                   ["Counting basis", "Each directed transfer is counted once"],
                   ["Success rate basis", "Successful / (Successful + Failed)"],
@@ -485,20 +519,79 @@ export default function ReportsAnalytics({
     allowed: canSee(o.person, "Reports & Analytics"),
     bank: lockedBank ?? reportingAllBanks,
   };
+  const coreActive = Boolean(o.core?.active);
+  const liveBuckets = useMemo(
+    () => (coreActive ? buildLiveReportingBuckets(o.core?.transactions ?? []) : null),
+    [coreActive, o.core?.transactions],
+  );
+  const liveBounds = useMemo(() => {
+    if (!coreActive) return reportingBounds;
+    const today = todayIctDate();
+    const days = liveBuckets?.map((b) => b.day).sort() ?? [];
+    const maxDay = days.length ? (days[days.length - 1] > today ? days[days.length - 1] : today) : today;
+    const minFrom30 = shiftIsoDate(maxDay, -29);
+    const minDay = days.length && days[0] < minFrom30 ? days[0] : minFrom30;
+    return { from: minDay, to: maxDay };
+  }, [coreActive, liveBuckets]);
+  useEffect(() => {
+    if (!coreActive) return;
+    if (filters.from === initialReportingFilters.from && filters.to === initialReportingFilters.to) {
+      setFilters((prev) => ({
+        ...prev,
+        from: shiftIsoDate(liveBounds.to, -6) < liveBounds.from ? liveBounds.from : shiftIsoDate(liveBounds.to, -6),
+        to: liveBounds.to,
+      }));
+    }
+  }, [coreActive, liveBounds.from, liveBounds.to, filters.from, filters.to, setFilters]);
+  const effectiveFrom =
+    coreActive && filters.from === initialReportingFilters.from && filters.to === initialReportingFilters.to
+      ? shiftIsoDate(liveBounds.to, -6) < liveBounds.from
+        ? liveBounds.from
+        : shiftIsoDate(liveBounds.to, -6)
+      : filters.from;
+  const effectiveTo =
+    coreActive && filters.from === initialReportingFilters.from && filters.to === initialReportingFilters.to
+      ? liveBounds.to
+      : filters.to;
   const criteria: ReportingCriteria = {
-    from: filters.from,
-    to: filters.to,
+    from: effectiveFrom,
+    to: effectiveTo,
     bank,
     direction:
       bank === reportingAllBanks || tab === "Reports" ? "All directions" : filters.direction,
   };
+  const activeBounds = coreActive ? liveBounds : reportingBounds;
   const valid =
     validReportingRange(criteria) &&
-    criteria.from >= reportingBounds.from &&
-    criteria.to <= reportingBounds.to;
-  const coreActive = Boolean(o.core?.active);
-  const rows = coreActive ? [] : valid ? selectReportingBuckets(access, criteria) : [];
-  const snapshotPool = coreActive ? (o.core?.reportJobs ?? []) : reportingSnapshots;
+    criteria.from >= activeBounds.from &&
+    criteria.to <= activeBounds.to;
+  const rows = valid
+    ? liveBuckets
+      ? filterReportingBuckets(liveBuckets, access, criteria)
+      : selectReportingBuckets(access, criteria)
+    : [];
+  const snapshotPool = useMemo(
+    () =>
+      liveBuckets
+        ? buildLiveReportingSnapshots(liveBuckets, activeBounds.to)
+        : reportingSnapshots,
+    [liveBuckets, activeBounds.to],
+  );
+  const bankOptions = useMemo(() => {
+    const map = new Map<string, string>(
+      Object.entries(liveBanks).map(([code, info]) => [code, info.name]),
+    );
+    if (coreActive) {
+      for (const code of o.core?.members ?? []) {
+        if (code && !map.has(code)) map.set(code, code);
+      }
+      for (const b of liveBuckets ?? []) {
+        if (b.from && !map.has(b.from)) map.set(b.from, b.from);
+        if (b.to && !map.has(b.to)) map.set(b.to, b.to);
+      }
+    }
+    return [...map.entries()];
+  }, [coreActive, o.core?.members, liveBuckets]);
   const record = snapshotPool.find(
     (report) => report.id === o.id && (coreActive || canReadReportingSnapshot(report, access)),
   );
@@ -534,7 +627,13 @@ export default function ReportsAnalytics({
     <div ref={root} className="rv-page ra-page">
       {o.id ? (
         record ? (
-          <ReportDetail key={record.id} report={record} o={o} access={access} />
+          <ReportDetail
+            key={record.id}
+            report={record}
+            o={o}
+            access={access}
+            liveBuckets={liveBuckets}
+          />
         ) : (
           <Empty
             title="Record unavailable in this scope"
@@ -549,7 +648,7 @@ export default function ReportsAnalytics({
               tab === "Analytics" ? (
                 <Button disabled={!valid || !rows.length} onClick={() => setExporting(true)}>
                   <Icon name="file" size={16} />
-                  Export preview
+                  {coreActive ? "Export report" : "Export preview"}
                 </Button>
               ) : undefined
             }
@@ -561,9 +660,9 @@ export default function ReportsAnalytics({
                 aria-label="From date"
                 type="date"
                 className={field}
-                min={reportingBounds.from}
-                max={reportingBounds.to}
-                value={filters.from}
+                min={activeBounds.from}
+                max={activeBounds.to}
+                value={effectiveFrom}
                 aria-invalid={!valid}
                 aria-describedby={!valid ? "reporting-range-error" : undefined}
                 onChange={(event) => update("from", event.target.value)}
@@ -575,9 +674,9 @@ export default function ReportsAnalytics({
                 aria-label="To date"
                 type="date"
                 className={field}
-                min={reportingBounds.from}
-                max={reportingBounds.to}
-                value={filters.to}
+                min={activeBounds.from}
+                max={activeBounds.to}
+                value={effectiveTo}
                 aria-invalid={!valid}
                 aria-describedby={!valid ? "reporting-range-error" : undefined}
                 onChange={(event) => update("to", event.target.value)}
@@ -599,9 +698,9 @@ export default function ReportsAnalytics({
                 }
               >
                 <option value={reportingAllBanks}>All permitted members</option>
-                {Object.entries(liveBanks).map(([id, info]) => (
+                {bankOptions.map(([id, name]) => (
                   <option key={id} value={id}>
-                    {info.name}
+                    {name}
                   </option>
                 ))}
               </select>
@@ -630,15 +729,18 @@ export default function ReportsAnalytics({
                 onClick={() =>
                   setFilters((previous) => ({
                     ...previous,
-                    from: "2026-12-11",
-                    to: reportingBounds.to,
+                    from:
+                      shiftIsoDate(activeBounds.to, -6) < activeBounds.from
+                        ? activeBounds.from
+                        : shiftIsoDate(activeBounds.to, -6),
+                    to: activeBounds.to,
                   }))
                 }
               >
                 Last 7 days
               </Button>
               <Button
-                onClick={() => setFilters((previous) => ({ ...previous, ...reportingBounds }))}
+                onClick={() => setFilters((previous) => ({ ...previous, ...activeBounds }))}
               >
                 Last 30 days
               </Button>
