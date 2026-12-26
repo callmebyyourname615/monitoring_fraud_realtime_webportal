@@ -196,7 +196,7 @@ function DeliveryDetail({
         <strong>{job.id}</strong>
         <DeliveryState value={job.status} />
         <span className="dl-chip">{decision.mode}</span>
-        <span>Sandbox</span>
+        <span>{o.core?.active ? "Production" : "Sandbox"}</span>
       </div>
       <div className="dl-detail-grid">
         <div className="dl-stack">
@@ -346,7 +346,7 @@ function DeliveryDetail({
                   ["Deduplication reference", job.deduplication],
                   ["Destination ID", destination.id],
                   ["Channel", "WhatsApp"],
-                  ["Environment", "Sandbox"],
+                  ["Environment", o.core?.active ? "Production" : "Sandbox"],
                   ["Worker", job.worker ?? "Unassigned"],
                   ["Attempts / Limit", `${job.attempts.length} / ${job.maxAttempts}`],
                   ...(job.leaseUntil
@@ -380,7 +380,13 @@ export default function AlertDelivery({
   const locale = useLocale();
   const { root, reference } = useReviewNavigation(o, "[data-delivery-list-title]");
   const access = { actorId: o.person.id, bank: o.scope };
-  const permitted = scopedDeliveryJobs(access);
+  const liveCore = Boolean(o.core?.active);
+  const permitted = liveCore
+    ? (o.core?.deliveries ?? []).filter(
+        (item) =>
+          o.scope === "All permitted members" || deliveryDecision(item).bank === o.scope,
+      )
+    : scopedDeliveryJobs(access);
   const bank = o.scope === "All permitted members" ? filters.bank : o.scope;
   const scoped = permitted.filter(
     (job) =>

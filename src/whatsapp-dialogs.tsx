@@ -493,7 +493,7 @@ function TestDialog({
     }
   };
   useEffect(() => {
-    if (!run || !["pending", "accepted"].includes(run.status)) return;
+    if (busy || !run || !["pending", "accepted"].includes(run.status)) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>,
       count = 0;
@@ -511,11 +511,20 @@ function TestDialog({
       controller.abort();
       clearTimeout(timer);
     };
-  }, [service, run?.requestId, run?.status]);
+  }, [service, busy, run?.requestId, run?.status]);
   const send = async () => {
     if (run || busy) return;
     const pending: WaTestRun = {
-      requestId: crypto.randomUUID(),
+      requestId:
+        typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b, i) =>
+              (i === 6 ? (b & 0x0f) | 0x40 : i === 8 ? (b & 0x3f) | 0x80 : b)
+                .toString(16)
+                .padStart(2, "0"),
+            )
+              .join("")
+              .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5"),
       connectionId: account.id,
       destinationIds: [...configuration.destinationIds],
       status: "pending",
@@ -531,7 +540,10 @@ function TestDialog({
         configuration.revision,
         pending.requestId,
       );
-      if (live.current) receive(result);
+      if (live.current) {
+        setError("");
+        receive(result);
+      }
     } catch {
       if (live.current) {
         receive({ ...pending, status: "unknown" });

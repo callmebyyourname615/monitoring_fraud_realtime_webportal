@@ -1,8 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { accountKey } from "./account-data";
 import { canSee, labelFor, outcome, type Request } from "./demo-data";
 import type { Ops } from "./operations";
 import { Button, Icon } from "./portal-ui";
+import { RULE_PLAIN_EXPLANATIONS } from "./rule-explanations";
 import { TransactionCard, TransactionMode, TransactionStatus, txNumber } from "./transaction-ui";
 
 function DetailFacts({ items }: { items: [string, ReactNode][] }) {
@@ -22,7 +23,12 @@ export default function TransactionDetail({ o, siblings }: { o: Ops; siblings: R
   const [copied, setCopied] = useState(false);
   useEffect(() => setCopied(false), [o.id]);
   // Resolve details from permitted records, independently of the list's search/time filters.
-  const record = o.allRows.find((row) => row.id === o.id);
+  // Pin the matched record while viewing the same o.id so 15s live stream refreshes never evict it.
+  const pinned = useRef<Request | null>(null);
+  const found = o.allRows.find((row) => row.id === o.id);
+  if (found) pinned.current = found;
+  else if (pinned.current?.id !== o.id) pinned.current = null;
+  const record = found ?? pinned.current;
   const back = () => o.go("Transactions");
   if (!record)
     return (
@@ -43,24 +49,90 @@ export default function TransactionDetail({ o, siblings }: { o: Ops; siblings: R
     );
 
   const { internal, store, go } = o;
+  const liveCore = Boolean(o.core?.active);
   const core = outcome(record, store);
   const reviewed = labelFor(record, store);
   const isBlocked = record.dispatch === "NOT_FORWARDED";
   const laterOutcome = record.id === "Q-03" && store.reconciled;
   const caseLinks = canSee(o.person, "Cases")
-    ? store.cases.filter((item) => item.member === record.member && item.links.includes(record.id))
+    ? (liveCore ? o.core!.cases : store.cases).filter(
+        (item) => item.member === record.member && item.links.includes(record.id),
+      )
     : [];
-  const alertId = record.id === "Q-01" ? "AL-01" : record.id === "Q-03" ? "AL-03" : "";
+  const linkedAlert = liveCore
+    ? o.core!.alerts.find((a) => a.requestId === record.id)
+    : undefined;
+  const alertId = liveCore
+    ? (linkedAlert?.id ?? "")
+    : record.id === "Q-01"
+      ? "AL-01"
+      : record.id === "Q-03"
+        ? "AL-03"
+        : "";
+  const matchedRules =
+    record.matchedRules && record.matchedRules.length > 0
+      ? record.matchedRules
+      : linkedAlert?.title
+        ? linkedAlert.title.split(",").map((s) => s.trim()).filter(Boolean)
+        : [];
+  const reasonCodes = (record.reasonCodes ?? []).filter((rc) => !rc.startsWith("FACT:"));
+  const ruleCatalogMap = new Map(
+    (liveCore ? o.core!.rules : []).map(([rId, rName, rDesc]) => [rId, { name: rName, desc: rDesc }]),
+  );
+  const riskEvidenceItems =
+    matchedRules.length > 0
+      ? matchedRules.map((rId) => {
+          const plain = RULE_PLAIN_EXPLANATIONS[rId];
+          const info = ruleCatalogMap.get(rId);
+          const matchingReasons = reasonCodes.filter((rc) => rc.startsWith(`${rId}_`));
+          return {
+            key: rId,
+            translatable: Boolean(plain),
+            headline: plain ? plain.title : info ? `${rId} · ${info.name}` : rId,
+            why: plain ? plain.why : (info?.desc ?? ""),
+            code: matchingReasons.join(", "),
+          };
+        })
+      : reasonCodes.map((rc) => ({
+          key: rc,
+          translatable: false,
+          headline: rc,
+          why: "",
+          code: "",
+        }));
+  const isHighRisk =
+    record.riskLevel === "High" || Boolean(linkedAlert) || isBlocked || record.would === "BLOCK";
+  const riskLevel: "High" | "Medium" | "Low" = isHighRisk
+    ? "High"
+    : record.action === "MONITOR" || record.would === "MONITOR"
+      ? "Medium"
+      : "Low";
+  const riskScore =
+    typeof record.riskScore === "number"
+      ? isHighRisk && record.riskScore === 0
+        ? 100
+        : record.riskScore
+      : isHighRisk
+        ? 100
+        : riskLevel === "Medium"
+          ? 50
+          : 0;
+  const currency = record.currency || "LAK";
+  const routeLabel = record.toMember ? `${record.member} → ${record.toMember}` : record.member;
+  const activePolicyId = liveCore
+    ? (o.core!.policies[0]?.id ?? "CAND-BCEL-W2-20261225-02")
+    : "P-07";
+  const recordedDateLabel = record.recordedDate || (liveCore ? new Date().toISOString().slice(0, 10) : "17 Dec 2026");
   const index = siblings.findIndex((row) => row.id === record.id);
   const prev = index > 0 ? siblings[index - 1] : null;
   const next = index >= 0 && index < siblings.length - 1 ? siblings[index + 1] : null;
   const policyLink = canSee(o.person, "Rules & policies") ? (
     <button className="tx-inline-link" onClick={() => go("Rules & policies")}>
-      P-07
+      {activePolicyId}
       <Icon name="right" size={13} />
     </button>
   ) : (
-    "P-07"
+    activePolicyId
   );
   const copy = async () => {
     setCopied(false);
@@ -88,15 +160,15 @@ export default function TransactionDetail({ o, siblings }: { o: Ops; siblings: R
     {
       time: record.time,
       title: "Request recorded",
-      text: `${record.member} · ${record.id} · ${txNumber(record.amount)} LAK`,
+      text: `${routeLabel} · ${record.id} · ${txNumber(record.amount)} ${currency}`,
       tone: "primary",
       icon: "file",
     },
     {
       time: "",
       title: "Gateway decision recorded",
-      text: `${record.action}${record.mode === "SHADOW" ? ` · SHADOW · would ${record.would.toLowerCase()}` : " · ENFORCE"} · P-07 demo policy`,
-      tone: isBlocked ? "error" : record.action === "MONITOR" ? "warning" : "success",
+      text: `${record.action}${record.mode === "SHADOW" ? ` · SHADOW · would ${record.would.toLowerCase()}` : " · ENFORCE"}`,
+      tone: isHighRisk ? "error" : record.action === "MONITOR" ? "warning" : "success",
       icon: "shield",
     },
     {
@@ -114,14 +186,14 @@ export default function TransactionDetail({ o, siblings }: { o: Ops; siblings: R
       text:
         record.outcome === "Not applicable"
           ? "Not applicable · No core submission."
-          : `${record.outcome} · Preserved from the original record.`,
+          : `${record.sourceResultRaw || record.outcome} · ${core}`,
       tone:
-        record.outcome === "FAILED"
+        core === "FAILED"
           ? "error"
-          : record.outcome === "UNKNOWN"
+          : core === "UNKNOWN"
             ? "warning"
-            : "neutral",
-      icon: "clock",
+            : "success",
+      icon: core === "SUCCESS" ? "check" : "clock",
     },
   ];
 
@@ -165,7 +237,8 @@ export default function TransactionDetail({ o, siblings }: { o: Ops; siblings: R
           </nav>
           <div className="tx-detail-title">
             <h1>{record.ref}</h1>
-            <TransactionStatus value={record.action} />
+            <TransactionStatus value={core} kind="core" />
+            <TransactionStatus value={riskLevel} kind="risk" />
             {internal && <TransactionMode value={record.mode} />}
           </div>
         </div>
@@ -183,21 +256,21 @@ export default function TransactionDetail({ o, siblings }: { o: Ops; siblings: R
           <span>Requested amount</span>
           <strong>
             {txNumber(record.amount)}
-            <small>LAK</small>
+            <small>{currency}</small>
           </strong>
         </div>
         <div>
-          <span>Gateway decision</span>
-          <TransactionStatus value={record.action} />
+          <span>Transaction status</span>
+          <TransactionStatus value={core} kind="core" />
         </div>
         <div>
-          <span>Latest core outcome</span>
-          <TransactionStatus value={core} kind="core" />
+          <span>Risk level</span>
+          <TransactionStatus value={riskLevel} kind="risk" />
         </div>
         {internal && (
           <div>
-            <span>Reviewed outcome</span>
-            <TransactionStatus value={reviewed} kind="label" />
+            <span>Gateway decision</span>
+            <TransactionStatus value={record.action} />
           </div>
         )}
       </div>
@@ -208,7 +281,7 @@ export default function TransactionDetail({ o, siblings }: { o: Ops; siblings: R
             <TransactionCard
               title="Payment route"
 
-              action={<span className="tx-quiet-tag">{record.member}</span>}
+              action={<span className="tx-quiet-tag">{routeLabel}</span>}
             >
               <div className="tx-payment-route">
                 <div>
@@ -245,9 +318,13 @@ export default function TransactionDetail({ o, siblings }: { o: Ops; siblings: R
             </TransactionCard>
 
             <TransactionCard
-              title="Decision evidence"
+              title={isHighRisk ? "Why this transaction triggered a risk alert" : "Decision evidence"}
 
-              action={<span className="tx-quiet-tag">Decision-time record</span>}
+              action={
+                <span className="tx-quiet-tag">
+                  {isHighRisk ? "High risk detected" : "No risk rule triggered"}
+                </span>
+              }
             >
               <div className="tx-card-body">
                 {record.id === "Q-01" ? (
@@ -265,11 +342,35 @@ export default function TransactionDetail({ o, siblings }: { o: Ops; siblings: R
                       </div>
                     </div>
                   </div>
+                ) : riskEvidenceItems.length > 0 ? (
+                  <div className="tx-reasons">
+                    {riskEvidenceItems.map((item, idx) => (
+                      <div key={item.key}>
+                        <span>{String(idx + 1).padStart(2, "0")}</span>
+                        <div>
+                          <h3 data-i18n={item.translatable ? undefined : "off"}>{item.headline}</h3>
+                          {item.why && (
+                            <p data-i18n={item.translatable ? undefined : "off"}>{item.why}</p>
+                          )}
+                          {item.code && (
+                            <small className="tx-quiet-tag" data-i18n="off">
+                              {item.code}
+                            </small>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 ) : (
                   <div className="tx-evidence-empty">
-                    <Icon name="file" size={20} />
+                    <Icon name={isHighRisk ? "bell" : "check"} size={20} />
                     <div>
-                      <strong>Detailed reason evidence not captured</strong>
+                      <strong>
+                        {isHighRisk ? "High risk detected" : "No risk rule triggered"}
+                      </strong>
+                      {!isHighRisk && (
+                        <p>This transaction did not trigger any of the 41 active risk rules</p>
+                      )}
                     </div>
                   </div>
                 )}
@@ -282,16 +383,18 @@ export default function TransactionDetail({ o, siblings }: { o: Ops; siblings: R
                     <strong>{policyLink}</strong>
                   </div>
                   <div>
-                    <span>Model version</span>
-                    <strong>Not captured</strong>
+                    <span>Transaction status</span>
+                    <strong data-i18n="off">{record.sourceResultRaw || core}</strong>
                   </div>
                   <div>
-                    <span>Feature version</span>
-                    <strong>Not captured</strong>
+                    <span>Triggered rules</span>
+                    <strong data-i18n="off">
+                      {matchedRules.length > 0 ? matchedRules.join(", ") : "—"}
+                    </strong>
                   </div>
                   <div>
                     <span>Risk score</span>
-                    <strong>Not captured</strong>
+                    <strong data-i18n="off">{`${riskScore} / 100`}</strong>
                   </div>
                 </div>
                 <details className="tx-record-metadata">
@@ -301,10 +404,13 @@ export default function TransactionDetail({ o, siblings }: { o: Ops; siblings: R
                   </summary>
                   <DetailFacts
                     items={[
-                      ["Decision latency", "Unavailable"],
-                      ["Trace ID", "Unavailable"],
-                      ["Feature freshness / coverage", "Unavailable"],
-                      ["Decision-time thresholds", "Unavailable"],
+                      [
+                        "Decision latency",
+                        typeof record.latencyMs === "number" ? `${record.latencyMs} ms` : "Unavailable",
+                      ],
+                      ["Reviewed outcome", <TransactionStatus value={reviewed} kind="label" />],
+                      ["Latest core outcome", <TransactionStatus value={core} kind="core" />],
+                      ["Risk level", <TransactionStatus value={riskLevel} kind="risk" />],
                     ]}
                   />
                 </details>
@@ -367,10 +473,12 @@ export default function TransactionDetail({ o, siblings }: { o: Ops; siblings: R
                 <DetailFacts
                   items={[
                     ["Request ID", <code>{record.id}</code>],
-                    ["Member", record.member],
-                    ["Recorded date", "17 Dec 2026"],
+                    ["Member", routeLabel],
+                    ["Recorded date", recordedDateLabel],
                     ["Recorded time", `${record.time} ICT`],
-                    ["Currency", "LAK"],
+                    ["Currency", currency],
+                    ["Transaction status", <TransactionStatus value={core} kind="core" />],
+                    ["Risk level", <TransactionStatus value={riskLevel} kind="risk" />],
                     ["Gateway mode", <TransactionMode value={record.mode} />],
                     [
                       "Dispatch state",
@@ -389,9 +497,13 @@ export default function TransactionDetail({ o, siblings }: { o: Ops; siblings: R
                     </span>
                     <span>
                       <strong>
-                        {alertId} · {record.id === "Q-01" ? "Risk review" : "Core outcome"}
+                        {`${linkedAlert ? linkedAlert.title : alertId} · ${linkedAlert || record.id === "Q-01" ? "Risk review" : "Core outcome"}`}
                       </strong>
-                      <small>{store.alerts[alertId] ?? "Recorded"}</small>
+                      <small>
+                        {liveCore
+                          ? (o.core!.alertStates[alertId] ?? "New")
+                          : (store.alerts[alertId] ?? "Recorded")}
+                      </small>
                     </span>
                     <Icon name="right" size={15} />
                   </button>
@@ -458,12 +570,12 @@ export default function TransactionDetail({ o, siblings }: { o: Ops; siblings: R
               items={[
                 ["Reference", record.ref],
                 ["Request ID", record.id],
-                ["Member", record.member],
-                ["Recorded", `17 Dec 2026 · ${record.time} ICT`],
-                ["Requested amount", `${txNumber(record.amount)} LAK`],
+                ["Member", routeLabel],
+                ["Recorded", `${recordedDateLabel} · ${record.time} ICT`],
+                ["Requested amount", `${txNumber(record.amount)} ${currency}`],
+                ["Transaction status", <TransactionStatus value={core} kind="core" />],
+                ["Risk level", <TransactionStatus value={riskLevel} kind="risk" />],
                 ["Gateway action", <TransactionStatus value={record.action} />],
-                ["Original core outcome", <TransactionStatus value={record.outcome} kind="core" />],
-                ["Latest core outcome", <TransactionStatus value={core} kind="core" />],
               ]}
             />
             {laterOutcome && null}

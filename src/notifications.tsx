@@ -187,11 +187,12 @@ export default function Notifications({
     bankStaff: ["MB-03", "BA-08"].includes(o.person.id),
     pages: groups.flatMap((group) => group.pages).filter((page) => canSee(o.person, page)),
   };
-  const permitted = scopedNotifications(access);
-  const bank = access.bankStaff ? "TEST_A" : filters.bank;
+  const coreActive = Boolean(o.core?.active);
+  const permitted = coreActive ? (o.core?.notifications ?? []) : scopedNotifications(access);
+  const bank = access.bankStaff ? (coreActive ? "BCEL" : "TEST_A") : filters.bank;
   const scoped = permitted.filter(
     (record) =>
-      inNotificationPeriod(record, filters.period) &&
+      (coreActive || inNotificationPeriod(record, filters.period)) &&
       (bank === notificationAllBanks ||
         (bank === "Shared infrastructure" ? !record.banks.length : record.banks.includes(bank))),
   );

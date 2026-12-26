@@ -143,7 +143,7 @@ function Detail({
                   items={[
                     ["Source", "Independent synthetic fixture"],
                     ["Snapshot", "17 Dec 2026 · 10:15 ICT"],
-                    ["Bank filter", bank === "All permitted members" ? bank : liveBanks[bank].name],
+                    ["Bank filter", bank === "All permitted members" ? bank : (liveBanks[bank]?.name ?? bank)],
                     ["Source flag", "Illustrative 0 / 1 values"],
                   ]}
                 />
@@ -186,8 +186,8 @@ function Detail({
                 ["Original request", r.requestId],
                 ["Original reference", r.reference],
                 ["Received", reversalTime(r.originalAt)],
-                ["Sending bank", liveBanks[r.from].name],
-                ["Receiving bank", liveBanks[r.to].name],
+                ["Sending bank", liveBanks[r.from]?.name ?? r.from],
+                ["Receiving bank", liveBanks[r.to]?.name ?? r.to],
                 ["Original amount", lak(r.amount)],
                 ["Gateway action", r.gateway],
                 ["Core outcome", r.core],
@@ -215,8 +215,12 @@ export default function Reversals({
 }) {
   const { root, reference } = useReviewNavigation(o),
     [preview, setPreview] = useState(false);
-  const bank = o.person.id === "MB-03" ? "TEST_A" : filters.bank,
-    records = permittedReversals(o.person, bank),
+  const bank = o.person.id === "MB-03" ? (o.core?.active ? "BCEL" : "TEST_A") : filters.bank,
+    records = o.core?.active
+      ? o.core.reversals.filter(
+          (r) => bank === "All permitted members" || r.from === bank || r.to === bank,
+        )
+      : permittedReversals(o.person, bank),
     record = records.find((r) => r.id === o.id),
     q = o.search.trim().toLowerCase();
   const matches = records
@@ -445,7 +449,7 @@ export default function Reversals({
               ["Reversal", record.id],
               ["Original reference", record.reference],
               ["Reversal status", record.state],
-              ["Bank route", `${liveBanks[record.from].name} → ${liveBanks[record.to].name}`],
+              ["Bank route", `${liveBanks[record.from]?.name ?? record.from} → ${liveBanks[record.to]?.name ?? record.to}`],
             ]}
           />
         </Preview>

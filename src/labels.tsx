@@ -279,7 +279,8 @@ export default function Labels({
     previous = useRef(o.id),
     returning = useRef<{ id: string; scroll: number } | null>(null);
   const [dialog, setDialog] = useState<LabelAction | null>(null);
-  const records = labelRecords(o.store).filter(
+  const coreActive = Boolean(o.core?.active);
+  const records = (coreActive ? (o.core?.labels ?? []) : labelRecords(o.store)).filter(
     (r) => o.scope === "All permitted members" || r.member === o.scope,
   );
   const record = records.find((r) => r.id === o.id),

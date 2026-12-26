@@ -60,6 +60,15 @@ export default function Relationships({
   const rows = relationshipRows(o.rows, store, filters, focus, search);
   const nodes = buildAccounts(rows);
   const selected = rows.find((row) => row.id === filters.selected) ?? rows[0];
+  // In live/high-volume views without a focused account, render one transaction at a time so the graph stays readable;
+  // when focusing a specific account, cap to the 12 most recent linked requests.
+  const graphRows = focus
+    ? rows.slice(-12)
+    : o.core?.active || rows.length > 10
+      ? selected
+        ? [selected]
+        : []
+      : rows;
   const historyContext = JSON.stringify([o.person.id, scope, o.observationWindow]);
   const currentView: RelationshipView = {
     focus: id ?? "",
@@ -190,8 +199,25 @@ export default function Relationships({
           <label className="al-field">
             <span>Member scope</span>
             <select value={scope} onChange={(event) => o.changeScope(event.target.value)}>
-              {["All permitted members", "TEST_A", "TEST_B"].map((value) => (
+              {(o.core?.active
+                ? ["All permitted members", ...o.core.members]
+                : ["All permitted members", "TEST_A", "TEST_B"]
+              ).map((value) => (
                 <option key={value}>{value}</option>
+              ))}
+            </select>
+          </label>
+          <label className="al-field">
+            <span>Request</span>
+            <select
+              value={selected?.id ?? ""}
+              disabled={!rows.length}
+              onChange={(event) => update("selected", event.target.value)}
+            >
+              {rows.slice(0, 100).map((row) => (
+                <option value={row.id} key={row.id}>
+                  {row.id} · {row.member} → {row.receiver} ({lak(row.amount)})
+                </option>
               ))}
             </select>
           </label>
@@ -199,24 +225,26 @@ export default function Relationships({
             <span>Focus account</span>
             <select value={focus?.id ?? ""} onChange={(event) => changeFocus(event.target.value)}>
               <option value="">All observed accounts</option>
-              {accounts.map((account) => (
+              {accounts.slice(0, 200).map((account) => (
                 <option value={account.id} key={account.id}>
                   {account.token} · {account.member}
                 </option>
               ))}
             </select>
           </label>
-          <label className="al-field">
-            <span>Observation window</span>
-            <select
-              value={o.observationWindow}
-              onChange={(event) => o.onObservationWindowChange(event.target.value)}
-            >
-              {["09:15–10:15 ICT", "10:04–10:15 ICT"].map((value) => (
-                <option key={value}>{value}</option>
-              ))}
-            </select>
-          </label>
+          {!o.core?.active && (
+            <label className="al-field">
+              <span>Observation window</span>
+              <select
+                value={o.observationWindow}
+                onChange={(event) => o.onObservationWindowChange(event.target.value)}
+              >
+                {["09:15–10:15 ICT", "10:04–10:15 ICT"].map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="al-field">
             <span>Direction</span>
             <select
@@ -385,7 +413,7 @@ export default function Relationships({
                     }
                   >
                     <RelationshipGraph
-                      rows={rows}
+                      rows={graphRows}
                       store={store}
                       focusId={focus?.id}
                       selectedId={selected?.id ?? ""}

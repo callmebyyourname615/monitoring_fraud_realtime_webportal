@@ -42,7 +42,12 @@ export default function Lists({
   const [dialog, setDialog] = useState<ListAction | null>(null);
   useEffect(() => setDialog(null), [id]);
   const manage = canManageLists(o.person);
-  const permitted = scopedListEntries(scope);
+  const liveCore = Boolean(o.core?.active);
+  const permitted = liveCore
+    ? (o.core?.lists ?? []).filter(
+        (entry) => scope === "All permitted members" || entry.member === scope,
+      )
+    : scopedListEntries(scope);
   const record = permitted.find((entry) => entry.id === id);
   const issuers = [...new Set(permitted.map((entry) => entry.issuer))].sort();
   const q = search.trim().toLowerCase();

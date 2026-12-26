@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import "./alerts.css";
 import { gsap, motion, useGSAP } from "./animation";
 import BankLogo, { liveBanks } from "./bank-logo";
+import { createCorePortalClient } from "./core-adapter/client";
+import { mapCoreStreamToRequests } from "./core-adapter/mappers";
 import FullscreenHint from "./fullscreen-hint";
 import type { Ops } from "./operations";
 import { Button, Dialog, Facts, Icon } from "./portal-ui";
@@ -82,19 +84,19 @@ function Banks({ row }: { row: LiveRequest }) {
   );
 }
 export default function RealtimeMonitor({ o }: { o: Ops }) {
-  const authorizedBank = o.person.id === "MB-03" ? "TEST_A" : "All permitted members";
+  const coreActive = Boolean(o.core?.active);
+  const authorizedBank = o.person.id === "MB-03" ? (coreActive ? "BCEL" : "TEST_A") : "All permitted members";
   const [fullscreen, setFullscreen] = useState(false);
   const [hint, setHint] = useState(false);
   const hintShown = useRef(false);
-  const [rows, setRows] = useState(() =>
-    initialLiveRows().filter((row) => isMemberRequest(row, authorizedBank)),
+  const [rows, setRows] = useState<LiveRequest[]>(() =>
+    coreActive || !import.meta.env.DEV
+      ? mergeLiveRows([], (o.core?.liveStream ?? []).filter((row) => isMemberRequest(row, authorizedBank)))
+      : initialLiveRows().filter((row) => isMemberRequest(row, authorizedBank)),
   );
   const [buffer, setBuffer] = useState<LiveRequest[]>([]),
-    [paused, setPaused] = useState(false),
-    [reading, setReading] = useState(false),
-    [focused, setFocused] = useState(false),
-    [hidden, setHidden] = useState(document.hidden);
-  const [bank, setBank] = useState(o.person.id === "MB-03" ? "TEST_A" : o.scope),
+    [reading, setReading] = useState(false);
+  const [bank, setBank] = useState(o.person.id === "MB-03" ? (coreActive ? "BCEL" : "TEST_A") : o.scope),
     [direction, setDirection] = useState("All directions"),
     [selected, setSelected] = useState<string | null>(o.id || null);
   const root = useRef<HTMLDivElement>(null),
@@ -134,6 +136,10 @@ export default function RealtimeMonitor({ o }: { o: Ops }) {
   };
   const arrivals = useRef(new Map<string, number>());
   const before = useRef(new Map<string, { top: number; revision: string }>());
+  const rowsRef = useRef<LiveRequest[]>(rows);
+  rowsRef.current = rows;
+  const seenIdsRef = useRef<Set<string>>(new Set(rows.map((r) => r.id)));
+  const dripQueueRef = useRef<LiveRequest[]>([]);
   useEffect(() => {
     if (!fullscreen) {
       setHint(false);
@@ -152,7 +158,18 @@ export default function RealtimeMonitor({ o }: { o: Ops }) {
       } catch {}
     }
   }, [fullscreen]);
-  hold.current = paused || reading || focused || hidden || !!selected || hint;
+  hold.current = reading || !!selected || hint;
+  const alertReqIdsRef = useRef<Set<string>>(new Set());
+  alertReqIdsRef.current = new Set((o.core?.alerts ?? []).map((a) => a.requestId).filter(Boolean));
+  const enrichWithAlerts = (events: LiveRequest[]): LiveRequest[] => {
+    const alertIds = alertReqIdsRef.current;
+    if (!alertIds.size) return events;
+    return events.map((row) =>
+      alertIds.has(row.id)
+        ? { ...row, action: "MONITOR", would: "BLOCK", revision: Math.max(row.revision, 2) }
+        : row,
+    );
+  };
   const capture = () => {
     const positions = new Map<string, { top: number; revision: string }>();
     root.current?.querySelectorAll<HTMLElement>("[data-live-key]").forEach((el) => {
@@ -164,24 +181,121 @@ export default function RealtimeMonitor({ o }: { o: Ops }) {
     });
     before.current = positions;
   };
-  const apply = (events: LiveRequest[]) => {
-    const now = Date.now(),
-      known = new Set(rows.map((row) => row.id));
-    for (const row of events)
-      if (!known.has(row.id) && row.senderBank !== row.receiverBank)
-        arrivals.current.set(row.id, now);
-    for (const [id, at] of arrivals.current) if (now - at > 6000) arrivals.current.delete(id);
+  const apply = (events: LiveRequest[], markNew = true) => {
+    if (!events.length) return;
+    const enriched = enrichWithAlerts(events);
+    const now = Date.now();
+    const known = new Map(rowsRef.current.map((row) => [row.id, row.revision]));
+    let hasChange = false;
+    for (const row of enriched) {
+      seenIdsRef.current.add(row.id);
+      const prevRev = known.get(row.id);
+      if (prevRev === undefined && row.senderBank !== row.receiverBank) {
+        if (markNew && rowsRef.current.length > 0) {
+          arrivals.current.set(row.id, now);
+        }
+        hasChange = true;
+      } else if (prevRev !== undefined && row.revision > prevRev) {
+        hasChange = true;
+      }
+    }
+    if (!hasChange && rowsRef.current.length > 0) return;
+    // Prune arrival markers older than 30s (CSS animation itself finishes cleanly at 5.5s without re-triggering)
+    for (const [id, at] of arrivals.current) if (now - at > 30000) arrivals.current.delete(id);
     capture();
-    setRows((current) => mergeLiveRows(current, events));
+    setRows((current) => mergeLiveRows(current, enriched));
   };
   const accept = useRef<(events: LiveRequest[]) => void>(() => {});
   accept.current = (events) => {
     const permitted = events.filter((row) => isMemberRequest(row, authorizedBank));
     if (!permitted.length) return;
-    if (hold.current) setBuffer((current) => mergeLiveRows(current, permitted));
-    else apply(permitted);
+    // Initial hydration when list is empty: render immediately without blinking everything as "New"
+    if (rowsRef.current.length === 0) {
+      apply(permitted, false);
+      return;
+    }
+    const enriched = enrichWithAlerts(permitted);
+    const updates: LiveRequest[] = [];
+    const fresh: LiveRequest[] = [];
+    const currentRev = new Map(rowsRef.current.map((r) => [r.id, r.revision]));
+    for (const row of enriched) {
+      const prev = currentRev.get(row.id);
+      if (prev !== undefined) {
+        if (row.revision > prev) updates.push(row);
+      } else if (!seenIdsRef.current.has(row.id)) {
+        seenIdsRef.current.add(row.id);
+        fresh.push(row);
+      }
+    }
+    if (updates.length > 0) {
+      if (hold.current) setBuffer((current) => mergeLiveRows(current, updates));
+      else apply(updates, false);
+    }
+    if (fresh.length > 0) {
+      // Sort oldest-to-newest so the drip conveyor glides them in chronologically one by one
+      fresh.sort((a, b) => a.sequence - b.sequence);
+      const mergedQueue = [...dripQueueRef.current, ...fresh];
+      // Cap backlog to the 24 newest rows so the live ticker never lags behind real traffic
+      dripQueueRef.current = mergedQueue.length > 24 ? mergedQueue.slice(-24) : mergedQueue;
+      if (hold.current) {
+        setBuffer((current) => mergeLiveRows(current, fresh));
+      }
+    }
   };
+  // Silky drip-queue conveyor: glides 1 new row smoothly every 520ms (no sudden 20-row jump/flicker!)
   useEffect(() => {
+    const dripTimer = window.setInterval(() => {
+      if (hold.current || dripQueueRef.current.length === 0) return;
+      const take = dripQueueRef.current.length > 14 ? 2 : 1;
+      const nextBatch = dripQueueRef.current.splice(0, take);
+      apply(nextBatch, true);
+    }, 520);
+    return () => window.clearInterval(dripTimer);
+  }, []);
+  useEffect(() => {
+    if (coreActive && (o.core?.liveStream ?? []).length > 0) {
+      accept.current(o.core?.liveStream ?? []);
+    }
+  }, [coreActive, o.core?.liveStream, o.core?.alerts, authorizedBank]);
+  // Continuous 2-second always-live stream poller (keeps syncing even across tab switches, instant catch-up on return)
+  useEffect(() => {
+    if (!coreActive) return;
+    const client = createCorePortalClient("/api/portal/v1");
+    let cancelled = false;
+    let inFlight = false;
+    const poll = async () => {
+      if (cancelled || inFlight) return;
+      inFlight = true;
+      try {
+        const res = await client.transactionStream();
+        if (!cancelled && res && typeof res === "object") {
+          const mapped = mapCoreStreamToRequests(res);
+          if (mapped.live.length > 0) accept.current(mapped.live);
+        }
+      } catch {
+        // Keep last good live rows on transient poll hiccup
+      } finally {
+        inFlight = false;
+      }
+    };
+    void poll();
+    const timer = window.setInterval(() => {
+      void poll();
+    }, 2000);
+    const onResume = () => {
+      if (!document.hidden) void poll();
+    };
+    document.addEventListener("visibilitychange", onResume);
+    window.addEventListener("focus", onResume);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onResume);
+      window.removeEventListener("focus", onResume);
+    };
+  }, [coreActive, authorizedBank]);
+  useEffect(() => {
+    if (coreActive || !import.meta.env.DEV) return;
     const settlements = new Set<ReturnType<typeof setTimeout>>();
     const interval = setInterval(() => {
       const n = ++sequence.current;
@@ -192,116 +306,62 @@ export default function RealtimeMonitor({ o }: { o: Ops }) {
       }, motion.realtime.settleMs);
       settlements.add(timer);
     }, motion.realtime.intervalMs);
-    const visibility = () => {
-      setHidden(document.hidden);
-      if (document.hidden) {
-        hold.current = true;
-        setPaused(true);
-      }
-    };
-    document.addEventListener("visibilitychange", visibility);
     return () => {
       clearInterval(interval);
       settlements.forEach(clearTimeout);
-      document.removeEventListener("visibilitychange", visibility);
     };
-  }, []);
+  }, [coreActive]);
   useGSAP(
     () => {
       const nodes = [...(root.current?.querySelectorAll<HTMLElement>("[data-live-key]") ?? [])];
       const previous = before.current;
       if (!previous.size || document.hidden) return;
+      before.current = new Map();
       const media = gsap.matchMedia();
       media.add(motion.media.motion, () => {
         nodes.forEach((el) => {
           if (!el.getClientRects().length) return;
           const old = previous.get(el.dataset.liveKey!);
-          gsap.killTweensOf(el);
-          gsap.set(el, { clearProps: "transform,opacity" });
           const y = old
             ? old.top - el.getBoundingClientRect().top
-            : -Math.min(el.getBoundingClientRect().height, 64);
-          if (!old)
+            : -28;
+          if (!old) {
             gsap.fromTo(
               el,
               { y, opacity: 0 },
               {
                 y: 0,
                 opacity: 1,
-                duration: motion.realtime.enterDuration,
-                ease: motion.ease.entrance,
+                duration: 0.44,
+                ease: "power3.out",
                 clearProps: "transform,opacity",
               },
             );
-          else if (Math.abs(y) > 1)
+          } else if (Math.abs(y) > 1) {
             gsap.fromTo(
               el,
               { y },
               {
                 y: 0,
-                duration: motion.realtime.shiftDuration,
-                ease: motion.ease.entrance,
+                duration: 0.46,
+                ease: "power3.out",
                 clearProps: "transform",
               },
             );
-          const id = el.dataset.liveKey!.split(":")[1];
-          const remaining = 3 - (Date.now() - (arrivals.current.get(id) ?? 0)) / 1000;
-          if (remaining > 0) {
-            const badge = el.querySelector(".rt-new-label");
-            if (badge) {
-              gsap.set(badge, { display: "inline-flex", opacity: 1 });
-              gsap.to(badge, {
-                opacity: 0,
-                delay: Math.max(0, remaining - 0.3),
-                duration: 0.3,
-                onComplete: () => {
-                  gsap.set(badge, { display: "none" });
-                },
-              });
-            }
-            gsap.fromTo(
-              el,
-              { "--rt-arrival": 0.14 },
-              { "--rt-arrival": 0, duration: remaining, ease: motion.ease.soft },
-            );
-          }
-          if (!old || old.revision !== el.dataset.revision) {
-            const flash = el.querySelector(".rt-flash");
-            if (flash)
-              gsap.fromTo(
-                flash,
-                { opacity: 0.8 },
-                { opacity: 0, duration: motion.realtime.highlightDuration, ease: motion.ease.soft },
-              );
           }
         });
       });
-      media.add(motion.media.reduce, () => {
-        const timers: ReturnType<typeof setTimeout>[] = [];
-        nodes.forEach((el) => {
-          const id = el.dataset.liveKey!.split(":")[1],
-            remaining = 3000 - (Date.now() - (arrivals.current.get(id) ?? 0)),
-            badge = el.querySelector<HTMLElement>(".rt-new-label");
-          if (remaining > 0 && badge) {
-            badge.style.display = "inline-flex";
-            timers.push(setTimeout(() => badge.style.removeProperty("display"), remaining));
-          }
-        });
-        return () => {
-          timers.forEach(clearTimeout);
-          nodes.forEach((el) =>
-            el.querySelector<HTMLElement>(".rt-new-label")?.style.removeProperty("display"),
-          );
-        };
-      });
-      return () => media.revert();
     },
-    { scope: root, dependencies: [rows], revertOnUpdate: true },
+    { scope: root, dependencies: [rows] },
   );
   useEffect(() => setSelected(o.id || null), [o.id]);
   const closeDetail = () => {
     setSelected(null);
     if (o.id) o.go("Realtime Monitor");
+    if (!reading && buffer.length > 0) {
+      apply(buffer);
+      setBuffer([]);
+    }
   };
   const q = o.search.trim().toLowerCase();
   const visible = rows.filter(
@@ -313,8 +373,8 @@ export default function RealtimeMonitor({ o }: { o: Ops }) {
         row.ref,
         row.sender,
         row.receiver,
-        liveBanks[row.senderBank].name,
-        liveBanks[row.receiverBank].name,
+        liveBanks[row.senderBank]?.name ?? row.senderBank,
+        liveBanks[row.receiverBank]?.name ?? row.receiverBank,
       ].some((value) => value.toLowerCase().includes(q)),
   );
   const scoped = rows.filter((row) => isMemberRequest(row, bank)),
@@ -323,9 +383,7 @@ export default function RealtimeMonitor({ o }: { o: Ops }) {
         row.id === selected && isMemberRequest(row, authorizedBank) && isMemberRequest(row, bank),
     );
   const resume = () => {
-    setPaused(false);
     setReading(false);
-    setFocused(false);
     if (pane.current) pane.current.scrollTop = 0;
     apply(buffer);
     setBuffer([]);
@@ -334,7 +392,7 @@ export default function RealtimeMonitor({ o }: { o: Ops }) {
     hold.current = true;
     setSelected(row.id);
   };
-  const held = paused || reading || focused || hidden || !!selected || hint;
+  const held = reading || !!selected || hint;
   return (
     <div ref={root} className={`al-page rt-page${fullscreen ? " rt-fullscreen" : ""}`}>
       <div className="rt-heading">
@@ -347,26 +405,19 @@ export default function RealtimeMonitor({ o }: { o: Ops }) {
               <Icon name={fullscreen ? "compress" : "expand"} size={16} />
               {fullscreen ? "Exit fullscreen" : "Fullscreen mode"}
             </Button>
-            <Button
-              primary
-              onClick={() => {
-                if (held) resume();
-                else {
-                  hold.current = true;
-                  setPaused(true);
-                }
-              }}
-            >
-              <Icon name={held ? "play" : "pause"} size={16} />
-              {held ? "Resume feed" : "Pause feed"}
-            </Button>
           </div>
         </header>
       </div>
       <div className="rt-summary" data-portal-reveal>
         <div className="rt-feed-state">
           <span className={held ? "rt-dot rt-dot-paused" : "rt-dot"} />
-          <strong>{hidden ? "Hidden tab" : held ? "Reading paused" : "Mock feed running"}</strong>
+          <strong>
+            {held
+              ? "Reading paused"
+              : coreActive
+                ? "Live feed running"
+                : "Mock feed running"}
+          </strong>
         </div>
         <div className="rt-mini-metrics">
           {[
@@ -396,19 +447,6 @@ export default function RealtimeMonitor({ o }: { o: Ops }) {
       </div>
       {fullscreen && (
         <div className="rt-fullscreen-tools" role="group" aria-label="Fullscreen tools">
-          <Button
-            aria-label={held ? "Resume feed" : "Pause feed"}
-
-            onClick={() => {
-              if (held) resume();
-              else {
-                hold.current = true;
-                setPaused(true);
-              }
-            }}
-          >
-            <Icon name={held ? "play" : "pause"} size={18} />
-          </Button>
           <Button aria-label="Exit fullscreen" onClick={toggleFullscreen}>
             <Icon name="compress" size={18} />
           </Button>
@@ -418,7 +456,7 @@ export default function RealtimeMonitor({ o }: { o: Ops }) {
         <FullscreenHint
           dismiss={() => {
             setHint(false);
-            if (!paused && !reading && !focused && !selected) {
+            if (!reading && !selected) {
               apply(buffer);
               setBuffer([]);
             }
@@ -512,14 +550,13 @@ export default function RealtimeMonitor({ o }: { o: Ops }) {
             if (event.currentTarget.scrollTop > 8) {
               hold.current = true;
               setReading(true);
+            } else if (reading) {
+              setReading(false);
+              if (!selected && buffer.length > 0) {
+                apply(buffer);
+                setBuffer([]);
+              }
             }
-          }}
-          onFocusCapture={() => {
-            hold.current = true;
-            setFocused(true);
-          }}
-          onBlurCapture={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node)) setFocused(false);
           }}
           tabIndex={0}
           aria-label="Scrollable live list"
@@ -535,7 +572,7 @@ export default function RealtimeMonitor({ o }: { o: Ops }) {
               <tr>
                 {[
                   { label: "Transaction", note: "" },
-                  { label: "Time · ICT", note: "17 Dec 2026" },
+                  { label: "Time · ICT", note: "" },
                   { label: "Bank route", note: "" },
                   { label: "Amount (LAK)", note: "LAK" },
                   { label: "Gateway decision", note: "" },
@@ -549,12 +586,22 @@ export default function RealtimeMonitor({ o }: { o: Ops }) {
               </tr>
             </thead>
             <tbody>
-              {visible.map((row) => (
+              {visible.map((row) => {
+                const isNew = arrivals.current.has(row.id);
+                const isRisk = row.action === "MONITOR" || row.action === "BLOCK";
+                const rowCls = [
+                  selected === row.id ? "rt-selected" : "",
+                  isNew ? "rt-is-new" : "",
+                  isRisk ? "rt-is-risk" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+                return (
                 <tr
                   key={row.id}
                   data-live-key={`table:${row.id}`}
                   data-revision={row.revision}
-                  className={selected === row.id ? "rt-selected" : ""}
+                  className={rowCls}
                 >
                   <td>
                     <span className="rt-flash" aria-hidden="true" />
@@ -601,12 +648,17 @@ export default function RealtimeMonitor({ o }: { o: Ops }) {
                     </span>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
           <div className="rt-mobile">
-            {visible.map((row) => (
-              <article key={row.id} data-live-key={`card:${row.id}`} data-revision={row.revision}>
+            {visible.map((row) => {
+              const isNew = arrivals.current.has(row.id);
+              const isRisk = row.action === "MONITOR" || row.action === "BLOCK";
+              const cardCls = [isNew ? "rt-is-new" : "", isRisk ? "rt-is-risk" : ""].filter(Boolean).join(" ");
+              return (
+              <article key={row.id} data-live-key={`card:${row.id}`} data-revision={row.revision} className={cardCls}>
                 <span className="rt-flash" aria-hidden="true" />
                 <div className="rt-mobile-top">
                   <button
@@ -651,7 +703,8 @@ export default function RealtimeMonitor({ o }: { o: Ops }) {
                   </div>
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
           {!visible.length && (
             <div className="rt-empty">

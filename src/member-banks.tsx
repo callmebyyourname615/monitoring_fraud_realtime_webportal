@@ -294,8 +294,10 @@ export default function MemberBanks({
   onOpenReversal: (id: string, bank: string) => void;
 }) {
   const { root, reference } = useReviewNavigation(o),
-    bank = o.person.id === "MB-03" ? "TEST_A" : filters.bank,
-    records = permittedBanks(o.person, bank),
+    bank = o.person.id === "MB-03" ? (o.core?.active ? "BCEL" : "TEST_A") : filters.bank,
+    records = o.core?.active
+      ? o.core.monitoredBanks.filter((b) => bank === "All permitted members" || b.id === bank)
+      : permittedBanks(o.person, bank),
     record = records.find((r) => r.id === o.id),
     q = o.search.trim().toLowerCase();
   const matches = records

@@ -253,7 +253,8 @@ export default function Approvals({
     previous = useRef(o.id),
     returning = useRef<{ id: string; scroll: number } | null>(null);
   const [dialog, setDialog] = useState<ApprovalAction | null>(null);
-  const records = approvalRecords(o.store.proposals).filter(
+  const liveCore = Boolean(o.core?.active);
+  const records = (liveCore ? (o.core?.approvals ?? []) : approvalRecords(o.store.proposals)).filter(
     (record) => o.scope === "All permitted members" || record.member === o.scope,
   );
   const record = records.find((record) => record.id === o.id),
@@ -559,6 +560,11 @@ export default function Approvals({
             kind={dialog}
             close={() => setDialog(null)}
             preview={() => {
+              if (liveCore && record) {
+                const revMatch = record.version.match(/r(\d+)$/);
+                const rev = revMatch ? Number(revMatch[1]) : 1;
+                void o.core?.reviewApproval(record.id, dialog, rev, "portal_review");
+              }
               setDialog(null);
               o.announce(
                 "Review preview only. No approval, policy or payment was changed.",

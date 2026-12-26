@@ -293,10 +293,34 @@ export const canViewDelivery = (actorId: string) =>
   ["AN-01", "SUP-02", "SR-05", "AU-06", "LA-07"].includes(actorId);
 export const canOperateDelivery = (actorId: string) =>
   ["SUP-02", "SR-05", "LA-07"].includes(actorId);
-export const deliveryDecision = (item: DeliveryJob) =>
-  deliveryDecisions.find((decision) => decision.id === item.decisionId)!;
-export const deliveryDestination = (item: DeliveryJob) =>
-  deliveryDestinations.find((destination) => destination.id === item.destinationId)!;
+export const deliveryDecision = (item: DeliveryJob): DeliveryDecision =>
+  deliveryDecisions.find((decision) => decision.id === item.decisionId) ?? {
+    id: item.decisionId,
+    transactionId: item.deduplication,
+    reference: item.deduplication,
+    bank: item.destinationId.split("-").at(-1) ?? "BCEL",
+    alertId: item.decisionId,
+    candidate: 100,
+    complete: true,
+    source: "Stored candidate",
+    recordedAt: item.created,
+    commit: item.commit,
+    ruleVersion: item.worker ?? "shadow-outbox-af01",
+    mode: "Alert Only",
+    enforcement: "Disabled",
+    gateway: "ALLOW",
+    route: "Existing route",
+    amount: 0,
+    outcome: "UNKNOWN",
+    reasons: [],
+  };
+export const deliveryDestination = (item: DeliveryJob): DeliveryDestination =>
+  deliveryDestinations.find((destination) => destination.id === item.destinationId) ?? {
+    id: item.destinationId,
+    name: item.destinationId,
+    bank: item.destinationId.split("-").at(-1) ?? "BCEL",
+    address: item.destinationId,
+  };
 export function scopedDeliveryJobs(access: DeliveryAccess) {
   if (!canViewDelivery(access.actorId)) return [];
   return deliveryJobs.filter(
@@ -315,7 +339,8 @@ export function deliveryPreviewAllowed(
     !scopedDeliveryJobs(access).some((job) => job.id === item.id)
   )
     return false;
-  const canonical = deliveryJobs.find((job) => job.id === item.id)!;
+  const canonical = deliveryJobs.find((job) => job.id === item.id);
+  if (!canonical) return false;
   if (!candidateAlertEligible(deliveryDecision(canonical))) return false;
   return command === "retry"
     ? ["Retry scheduled", "Dead letter"].includes(canonical.status)

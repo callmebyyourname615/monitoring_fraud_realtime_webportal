@@ -8,14 +8,20 @@ export function TransactionStatus({
   kind = "action",
 }: {
   value: string;
-  kind?: "action" | "core" | "label";
+  kind?: "action" | "core" | "label" | "risk";
 }) {
   const key = value.toUpperCase();
   const hypothetical = key.startsWith("WOULD");
-  const success = ["ALLOW", "SUCCESS", "VERIFIED", "LEGITIMATE"].includes(key);
-  const blocked = ["BLOCK", "FAILED"].includes(key);
+  const success =
+    kind === "risk"
+      ? value === "Low"
+      : ["ALLOW", "SUCCESS", "VERIFIED", "LEGITIMATE"].includes(key);
+  const blocked =
+    kind === "risk" ? value === "High" : ["BLOCK", "FAILED"].includes(key);
   const warning =
-    hypothetical || ["MONITOR", "PENDING"].includes(key) || (key === "UNKNOWN" && kind === "core");
+    kind === "risk"
+      ? value === "Medium"
+      : hypothetical || ["MONITOR", "PENDING"].includes(key) || (key === "UNKNOWN" && kind === "core");
   const tone = success ? "success" : blocked ? "error" : warning ? "warning" : "neutral";
   const icon = hypothetical
     ? "eye"
@@ -37,6 +43,9 @@ export function TransactionStatus({
     VERIFIED: "Verified",
     NOT_FORWARDED: "Not forwarded",
     "NOT APPLICABLE": "Not applicable",
+    HIGH: "High",
+    MEDIUM: "Medium",
+    LOW: "Low",
   };
   return (
     <span className={`tx-status tx-status-${tone}${hypothetical ? " tx-status-hypothetical" : ""}`}>

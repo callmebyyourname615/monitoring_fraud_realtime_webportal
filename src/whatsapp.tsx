@@ -516,9 +516,13 @@ function WhatsAppWorkspace({ o, service }: { o: Ops; service: WhatsAppService })
 }
 
 export default function WhatsApp({ o, demo }: { o: Ops; demo: WhatsAppDemoService | null }) {
+  const coreActive = Boolean(o.core?.active);
   const [mode, setMode] = useState<"demo" | "production">(
-    import.meta.env.DEV && demo ? "demo" : "production",
+    coreActive ? "production" : import.meta.env.DEV && demo ? "demo" : "production",
   );
+  useEffect(() => {
+    if (coreActive) setMode("production");
+  }, [coreActive]);
   const production = useMemo(() => createWhatsAppHttpService(o.scope), [o.scope]);
   const service = import.meta.env.DEV && mode === "demo" && demo ? demo : production;
   if (o.id)
@@ -532,21 +536,22 @@ export default function WhatsApp({ o, demo }: { o: Ops; demo: WhatsAppDemoServic
     );
   return (
     <div className="wa-shell">
-      <div className="wa-mode">
-        <label className="rv-field">
-          <span>Environment</span>
-          <select
-            aria-label="WhatsApp environment"
-            className={field}
-            value={service.environment}
-            disabled={!import.meta.env.DEV}
-            onChange={(event) => setMode(event.target.value as "demo" | "production")}
-          >
-            {import.meta.env.DEV && demo && <option value="demo">Interactive demo</option>}
-            <option value="production">Production</option>
-          </select>
-        </label>
-      </div>
+      {import.meta.env.DEV && !coreActive && demo && (
+        <div className="wa-mode">
+          <label className="rv-field">
+            <span>Environment</span>
+            <select
+              aria-label="WhatsApp environment"
+              className={field}
+              value={service.environment}
+              onChange={(event) => setMode(event.target.value as "demo" | "production")}
+            >
+              <option value="demo">Interactive demo</option>
+              <option value="production">Production</option>
+            </select>
+          </label>
+        </div>
+      )}
       <WhatsAppWorkspace
         key={`${service.environment}:${o.person.id}:${o.scope}`}
         o={o}

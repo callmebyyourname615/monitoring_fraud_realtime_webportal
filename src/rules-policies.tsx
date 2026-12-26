@@ -49,7 +49,13 @@ export default function RulesPolicies({
   const returning = useRef<{ id: string; scroll: number } | null>(null);
   const [action, setAction] = useState<PolicyAction | null>(null);
   const [rule, setRule] = useState<string[] | null>(null);
-  const permitted = scopedPolicies(o.scope);
+  const liveCore = Boolean(o.core?.active);
+  const permitted = liveCore
+    ? (o.core?.policies ?? []).filter(
+        (policy) => o.scope === "All permitted members" || policy.member === o.scope,
+      )
+    : scopedPolicies(o.scope);
+  const ruleSource = liveCore ? (o.core?.rules ?? []) : rules;
   const record = permitted.find((p) => p.id === o.id);
   const manage = canManageLists(o.person);
   const q = o.search.trim().toLowerCase();
@@ -62,7 +68,7 @@ export default function RulesPolicies({
     .sort((a, b) =>
       filters.sort === "id" ? a.id.localeCompare(b.id) : b.updatedAt.localeCompare(a.updatedAt),
     );
-  const signals = rules.filter(
+  const signals = ruleSource.filter(
     (r) =>
       r.join(" ").toLowerCase().includes(q) &&
       (filters.readiness === "All readiness" || readiness(r) === filters.readiness),

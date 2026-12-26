@@ -40,7 +40,12 @@ export default function Simulations({
   const root = useRef<HTMLDivElement>(null);
   const previous = useRef(o.id);
   const returning = useRef<{ id: string; scroll: number } | null>(null);
-  const permitted = scopedSimulations(o.scope);
+  const liveCore = Boolean(o.core?.active);
+  const permitted = liveCore
+    ? (o.core?.simulations ?? []).filter(
+        (record) => o.scope === "All permitted members" || record.member === o.scope,
+      )
+    : scopedSimulations(o.scope);
   const run = permitted.find((record) => record.id === o.id);
   const q = o.search.trim().toLowerCase();
   const manage = canManageLists(o.person);

@@ -38,6 +38,7 @@ import { initialReversalFilters } from "./reversal-data";
 import { initialSimulationFilters } from "./simulation-data";
 import type { ToastTone } from "./toast";
 import { initialTransactionFilters } from "./transaction-state";
+import type { CorePortalConnectionState } from "./core-adapter/use-core-portal";
 
 const Overview = lazy(() => import("./overview"));
 const RealtimeMonitor = lazy(() => import("./realtime-monitor"));
@@ -86,6 +87,7 @@ type Props = {
   changeScope: (s: string) => void;
   observationWindow: string;
   onObservationWindowChange: (value: string) => void;
+  core?: CorePortalConnectionState;
 };
 export type FormField = {
   name: string;
@@ -191,12 +193,15 @@ export default function Operations(p: Props) {
   const [deliveryFilters, setDeliveryFilters] = useState(initialDeliveryFilters);
   const window = p.observationWindow;
   const setWindow = p.onObservationWindowChange;
-  const allRows = requests.filter(
+  const rowSource = p.core?.active ? p.core.transactions : requests;
+  const allRows = rowSource.filter(
     (r) =>
       (p.scope === "All permitted members" || r.member === p.scope) &&
       canSee(p.person, "Transactions"),
   );
-  const rows = allRows.filter((r) => window !== "10:04–10:15 ICT" || r.time >= "10:04:00");
+  const rows = p.core?.active
+    ? allRows
+    : allRows.filter((r) => window !== "10:04–10:15 ICT" || r.time >= "10:04:00");
   const q = p.search.trim().toLowerCase();
   const internal = p.person.id !== "MB-03";
   const write = !["AU-06", "ML-04", "SR-05"].includes(p.person.id);
@@ -261,18 +266,32 @@ export default function Operations(p: Props) {
     setTransactionFilters({ ...initialTransactionFilters, quick });
     go("Transactions");
   };
+  const scopeOptions = p.core?.active
+    ? ["All permitted members", ...Array.from(new Set(p.core.members))]
+    : ["All permitted members", "TEST_A", "TEST_B"];
   const snap = (
     <div className="flex flex-wrap items-end justify-between gap-2 rounded-control border border-line bg-panel/50 px-3.5 py-2.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sub">
         <span className="flex items-center gap-1.5 font-bold text-focus-ring">
           <Icon name="layers" size={15} />
-          Operations demo
+          {p.core?.active ? "Core connection" : "Operations demo"}
         </span>
         <span>{p.scope}</span>
-        <span>17 Dec 2026 · 10:15 ICT</span>
-        <span>Fixed demo snapshot</span>
+        {p.core?.active ? (
+          <span>{p.core.loaded ? "Connected" : "Unavailable"}</span>
+        ) : (
+          <>
+            <span>17 Dec 2026 · 10:15 ICT</span>
+            <span>Fixed demo snapshot</span>
+          </>
+        )}
       </div>
       <div className="flex flex-wrap gap-2">
+        {p.core?.active && (
+          <Button onClick={p.core.refresh}>
+            <Icon name="refresh" size={15} />
+          </Button>
+        )}
         {internal && (
           <select
             className={`${field} w-auto max-w-full`}
@@ -280,7 +299,7 @@ export default function Operations(p: Props) {
             value={p.scope}
             onChange={(e) => p.changeScope(e.target.value)}
           >
-            {["All permitted members", "TEST_A", "TEST_B"].map((x) => (
+            {scopeOptions.map((x) => (
               <option key={x}>{x}</option>
             ))}
           </select>

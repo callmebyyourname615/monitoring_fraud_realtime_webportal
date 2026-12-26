@@ -363,16 +363,22 @@ export default function Health({
     returning = useRef<{ id: string; scroll: number } | null>(null);
   const [preview, setPreview] = useState<"drill" | "readiness" | null>(null),
     [scenario, setScenario] = useState("Core timeout");
-  const services = healthServices.filter((s) => inHealthScope(s, o.scope)),
+  const coreActive = Boolean(o.core?.active);
+  const services = coreActive
+    ? (o.core?.healthServices ?? [])
+    : healthServices.filter((s) => inHealthScope(s, o.scope)),
     record = services.find((s) => s.id === o.id),
     q = o.search.trim().toLowerCase();
-  const samples = healthTrend(o.scope, filters.range),
+  const samples = coreActive
+    ? [{ time: "00:00", tps: null, p95: null, p99: null, error: null, lag: null, pending: null }]
+    : healthTrend(o.scope, filters.range),
     latest = samples[samples.length - 1];
   const drills = healthDrills.filter((item) =>
     services.some((service) => service.id === item.service),
   );
-  const drill = drills.find((item) => item.name === scenario) ?? drills[0];
-  const drillService = services.find((service) => service.id === drill.service)!;
+  const drill = drills.find((item) => item.name === scenario) ?? drills[0] ?? healthDrills[0];
+  const drillService =
+    services.find((service) => service.id === drill.service) ?? services[0] ?? healthServices[0];
   const matches = services
     .filter(
       (s) =>
@@ -554,10 +560,12 @@ export default function Health({
             <div>
               <h1>Health & rollout</h1>
             </div>
-            <Button onClick={() => setPreview("drill")}>
-              <Icon name="play" size={15} />
-              Preview incident drill
-            </Button>
+            {!coreActive && (
+              <Button onClick={() => setPreview("drill")}>
+                <Icon name="play" size={15} />
+                Preview incident drill
+              </Button>
+            )}
           </header>
 
           <nav className="hl-tabs" aria-label="Health workspace views">

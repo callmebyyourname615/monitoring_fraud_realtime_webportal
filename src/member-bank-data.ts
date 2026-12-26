@@ -137,7 +137,7 @@ export function permittedBanks(person: Person, bank: string) {
       (bank === "All permitted members" || r.id === bank),
   );
 }
-export const bankName = (bank: MonitoredBank) => liveBanks[bank.id].name;
+export const bankName = (bank: MonitoredBank) => liveBanks[bank.id]?.name ?? bank.id;
 export const bankTone = (state: BankConnection) =>
   state === "Online"
     ? "success"
@@ -168,10 +168,13 @@ export const sampleSuccessRate = (s: BankSample) =>
     ? null
     : (s.success / (s.success + s.failed)) * 100;
 export function bankWindow(bank: MonitoredBank, range: string) {
-  const buckets = bank.samples.slice(range === "6 minutes" ? -2 : 1);
-  const complete = buckets.every((s) =>
-    ["success", "failed", "pending", "unknown"].every((key) => s[key as keyof BankSample] !== null),
-  );
+  const buckets =
+    bank.samples.length <= 1 ? bank.samples : bank.samples.slice(range === "6 minutes" ? -2 : 1);
+  const complete =
+    buckets.length > 0 &&
+    buckets.every((s) =>
+      ["success", "failed", "pending", "unknown"].every((key) => s[key as keyof BankSample] !== null),
+    );
   if (!complete)
     return {
       success: null,
@@ -200,7 +203,8 @@ export function bankWindow(bank: MonitoredBank, range: string) {
     rate: known ? (success / known) * 100 : null,
   };
 }
-export const currentBankTps = (bank: MonitoredBank) => bank.samples[bank.samples.length - 1].tps;
+export const currentBankTps = (bank: MonitoredBank) =>
+  bank.samples[bank.samples.length - 1]?.tps ?? null;
 export const bankValue = (value: number | null, suffix = "") =>
   value === null
     ? "Unavailable"

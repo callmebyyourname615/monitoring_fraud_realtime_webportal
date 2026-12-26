@@ -45,7 +45,12 @@ export default function Appeals({
   useEffect(() => setDialog(id === "new" ? "submit" : null), [id]);
   const manage = internal && canReviewAppeals(o.person);
   const detailId = id === "new" ? "" : id;
-  const permitted = scopedAppeals(scope);
+  const coreActive = Boolean(o.core?.active);
+  const permitted = coreActive
+    ? (o.core?.appeals ?? []).filter(
+        (item) => scope === "All permitted members" || item.member === scope,
+      )
+    : scopedAppeals(scope);
   const record = permitted.find((item) => item.id === detailId);
   const active = permitted.filter((item) => item.status !== "Resolved");
   const q = search.trim().toLowerCase();

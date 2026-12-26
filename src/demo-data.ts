@@ -161,7 +161,17 @@ export const requests = [
     outcome: "SUCCESS",
   },
 ];
-export type Request = (typeof requests)[number];
+export type Request = (typeof requests)[number] & {
+  toMember?: string;
+  recordedDate?: string;
+  currency?: string;
+  sourceResultRaw?: string;
+  latencyMs?: number | null;
+  riskLevel?: "High" | "Medium" | "Low";
+  riskScore?: number;
+  matchedRules?: string[];
+  reasonCodes?: string[];
+};
 export type Note = { text: string; actor: string; visibility: string };
 export type Case = {
   id: string;

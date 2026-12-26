@@ -325,8 +325,8 @@ export default function LatencyMonitor({
   setFilters: Dispatch<SetStateAction<LatencyFilters>>;
 }) {
   const { root, reference } = useReviewNavigation(o),
-    bank = o.person.id === "MB-03" ? "TEST_A" : filters.bank;
-  const authorized = permittedLatencyRoutes(o.person),
+    bank = o.person.id === "MB-03" ? (o.core?.active ? "BCEL" : "TEST_A") : filters.bank;
+  const authorized = o.core?.active ? o.core.latencyRoutes : permittedLatencyRoutes(o.person),
     record = authorized.find((route) => route.id === o.id);
   const scoped = authorized.filter(
     (route) =>

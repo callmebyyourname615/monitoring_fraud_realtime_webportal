@@ -32,9 +32,17 @@
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--status-success);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-success) 55%, transparent);
+  animation: rt-dot-pulse 2.2s ease-out infinite;
 }
 .rt-dot-paused {
   background: var(--status-monitor);
+  animation: none;
+}
+@keyframes rt-dot-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-success) 55%, transparent); }
+  70% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--status-success) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-success) 0%, transparent); }
 }
 .rt-mini-metrics {
   display: flex;
@@ -971,32 +979,79 @@
   }
 }
 
-/* New arrivals briefly light the complete row; settlement updates keep their identity. */
-.rt-table td {
-  background: color-mix(
-    in srgb,
-    var(--color-focus) calc(var(--rt-arrival, 0) * 100%),
-    var(--color-background)
-  );
+/* Silky, flicker-free 5.5s arrival highlight (CSS keyframes never restart when newer rows glide in above) */
+@keyframes rt-row-arrival {
+  0% { background-color: color-mix(in srgb, var(--color-focus) 16%, var(--color-background)); }
+  25% { background-color: color-mix(in srgb, var(--color-focus) 11%, var(--color-background)); }
+  100% { background-color: var(--color-background); }
 }
-.rt-mobile article {
-  background: color-mix(
-    in srgb,
-    var(--color-focus) calc(var(--rt-arrival, 0) * 100%),
-    var(--color-background)
-  );
+@keyframes rt-row-risk-arrival {
+  0% { background-color: color-mix(in srgb, var(--status-monitor) 22%, var(--color-background)); }
+  35% { background-color: color-mix(in srgb, var(--status-monitor) 12%, var(--color-background)); }
+  100% { background-color: color-mix(in srgb, var(--status-monitor) 4%, var(--color-background)); }
+}
+@keyframes rt-bar-arrival {
+  0% { opacity: 1; transform: scaleY(1); }
+  75% { opacity: 0.75; transform: scaleY(1); }
+  100% { opacity: 0; transform: scaleY(0.4); }
+}
+@keyframes rt-badge-arrival {
+  0% { opacity: 1; transform: translateX(0); }
+  78% { opacity: 1; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(4px); }
+}
+.rt-table tr.rt-is-new td {
+  animation: rt-row-arrival 5.5s ease-out forwards;
+}
+.rt-table tr.rt-is-risk td {
+  background-color: color-mix(in srgb, var(--status-monitor) 4%, var(--color-background));
+}
+.rt-table tr.rt-is-new.rt-is-risk td {
+  animation: rt-row-risk-arrival 6s ease-out forwards;
+}
+.rt-mobile article.rt-is-new {
+  animation: rt-row-arrival 5.5s ease-out forwards;
+}
+.rt-mobile article.rt-is-new.rt-is-risk {
+  animation: rt-row-risk-arrival 6s ease-out forwards;
+}
+.rt-is-new .rt-flash {
+  opacity: 0;
+  animation: rt-bar-arrival 5.5s ease-out forwards;
+}
+.rt-is-risk .rt-flash {
+  background: var(--status-monitor);
+  opacity: 0.85;
 }
 .rt-new-label {
   display: none;
   align-items: center;
   min-height: 18px;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--color-focus) 13%, transparent);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-focus) 16%, transparent);
   color: var(--color-focus);
   font-size: 10px;
   font-weight: var(--font-weight-bold);
   line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+.rt-is-new .rt-new-label {
+  display: inline-flex;
+  animation: rt-badge-arrival 5.5s ease-out forwards;
+}
+.rt-is-new.rt-is-risk .rt-new-label {
+  background: color-mix(in srgb, var(--status-monitor) 18%, transparent);
+  color: var(--status-monitor);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rt-dot,
+  .rt-table tr.rt-is-new td,
+  .rt-mobile article.rt-is-new,
+  .rt-is-new .rt-flash,
+  .rt-is-new .rt-new-label {
+    animation: none;
+  }
 }
 
 .rt-table th:last-child > span {

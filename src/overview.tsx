@@ -327,7 +327,10 @@ export default function Overview({
                   value={scope}
                   onChange={(event) => changeScope(event.target.value)}
                 >
-                  {["All permitted members", "TEST_A", "TEST_B"].map((member) => (
+                  {(o.core?.active
+                    ? ["All permitted members", ...o.core.members]
+                    : ["All permitted members", "TEST_A", "TEST_B"]
+                  ).map((member) => (
                     <option key={member} value={member}>
                       {member === "All permitted members"
                         ? "All members"
@@ -336,22 +339,25 @@ export default function Overview({
                   ))}
                 </select>
               </label>
-              <label>
-                <span>Observation window</span>
-                <select
-                  aria-label="Observation window"
-                  value={timeWindow}
-                  onChange={(event) => setTimeWindow(event.target.value)}
-                >
-                  <option value="09:15–10:15 ICT">09:15–10:15 ICT</option>
-                  <option value="10:04–10:15 ICT">10:04–10:15 ICT</option>
-                </select>
-              </label>
+              {!o.core?.active && (
+                <label>
+                  <span>Observation window</span>
+                  <select
+                    aria-label="Observation window"
+                    value={timeWindow}
+                    onChange={(event) => setTimeWindow(event.target.value)}
+                  >
+                    <option value="09:15–10:15 ICT">09:15–10:15 ICT</option>
+                    <option value="10:04–10:15 ICT">10:04–10:15 ICT</option>
+                  </select>
+                </label>
+              )}
               <Button
                 aria-label="Refresh snapshot"
-                onClick={() =>
-                  announce("Snapshot refreshed. The stored demo data is unchanged.", "info")
-                }
+                onClick={() => {
+                  if (o.core?.active) o.core.refresh();
+                  else announce("Snapshot refreshed. The stored demo data is unchanged.", "info");
+                }}
                 className="px-3"
               >
                 <Icon name="refresh" size={17} />

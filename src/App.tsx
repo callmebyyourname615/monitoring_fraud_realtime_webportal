@@ -17,6 +17,7 @@ import {
 import Replay from "./replay";
 import SidebarNavigation from "./sidebar";
 import { useToast } from "./toast";
+import { useCorePortalState } from "./core-adapter/use-core-portal";
 
 const readRoute = () => decodeURIComponent(location.hash.slice(1) || "overview").split("/");
 const locate = (key: string) => groups.flatMap((g) => g.pages).find((p) => slug(p) === key);
@@ -28,8 +29,11 @@ export default function App() {
   const locale = useLocale();
   const [route, setRoute] = useState(readRoute);
   const routePage = useRef(route[0]);
+  const prodCoreMode =
+    !import.meta.env.DEV || import.meta.env.VITE_DEFAULT_DATASET === "Core connection";
+  const defaultDataset = prodCoreMode ? "Core connection" : "Operations demo";
   const [mode, setMode] = useState(
-    readRoute()[0] === "transaction-monitor" ? "Synthetic replay" : "Operations demo",
+    !prodCoreMode && readRoute()[0] === "transaction-monitor" ? "Synthetic replay" : defaultDataset,
   );
   const [person, setPerson] = useState(defaultDemoPerson);
   const [role, setRole] = useState(defaultDemoPerson.role);
@@ -62,8 +66,18 @@ export default function App() {
   const isLogin = route[0] === "login";
   const group = groups.find((g) => g.pages.includes(page));
   const replay = mode === "Synthetic replay";
+  const coreMode = mode === "Core connection";
+  const core = useCorePortalState(coreMode && session === "Active", person.id);
   const bankIdentity = person.id === "MB-03" || person.id === "BA-08";
-  const memberScope = bankIdentity ? "TEST_A" : scope;
+  const memberScope = bankIdentity ? (core.active ? "BCEL" : "TEST_A") : scope;
+  const effectiveUserDirectory = core.active ? core.userDirectory : userDirectory;
+  const effectiveStore: Store = core.active
+    ? {
+        ...store,
+        alerts: core.alertStates,
+        cases: core.cases,
+      }
+    : store;
   // A graph focus is an in-place selection, including browser Back/Forward.
   const transitionRoute = route[0] === "relationships" ? [route[0]] : route;
   const view = JSON.stringify([
@@ -136,12 +150,13 @@ export default function App() {
   };
   const changePerson = (value: string) => {
     const p = people.find((x) => value.startsWith(x.id)) ?? defaultDemoPerson;
+    const nextMode = coreMode ? "Core connection" : "Operations demo";
     setPerson(p);
     setRole(p.role);
     setScope("All permitted members");
-    setMode("Operations demo");
+    setMode(nextMode);
     clear();
-    land(p, "Operations demo");
+    land(p, nextMode);
   };
   const visibleGroups = groups.filter((g) =>
     replay ? g.label === "Replay" : g.label !== "Replay" && g.pages.some((p) => canSee(person, p)),
@@ -152,11 +167,18 @@ export default function App() {
     bankStaff: bankIdentity,
     pages: groups.flatMap((group) => group.pages).filter((name) => canSee(actor, name)),
   };
-  const notificationRead = notificationReads[person.id] ?? initialNotificationRead;
-  const visibleNotifications = notificationsAllowed ? scopedNotifications(notificationAccess) : [];
+  const notificationRead = core.active
+    ? core.notificationReadIds
+    : (notificationReads[person.id] ?? initialNotificationRead);
+  const visibleNotifications = notificationsAllowed
+    ? core.active
+      ? core.notifications
+      : scopedNotifications(notificationAccess)
+    : [];
   const unread = visibleNotifications.filter((item) => !notificationRead.includes(item.id)).length;
   const changeNotificationRead = (ids: string[], read: boolean) => {
     if (!notificationsAllowed) return;
+    if (core.active) void core.markNotificationsRead(ids, read);
     setNotificationReads((previous) => ({
       ...previous,
       [person.id]: updateNotificationRead(
@@ -175,13 +197,14 @@ export default function App() {
     if (session !== "Active" || replay || !canSee(person, "User Management"))
       return { error: "User management is read only for this identity." };
     const result = applyUserCommand(
-      userDirectory,
+      effectiveUserDirectory,
       { actorId: person.id, scope: memberScope },
       command,
       new Date().toISOString(),
     );
     if (result.error) return { error: result.error };
     setUserDirectory(result.directory);
+    if (core.active) void core.applyUserCommand(command);
     announce("Demo user directory updated. No login account or email was created.", "success");
     return { id: command.type === "create" ? result.directory.users.at(-1)?.id : undefined };
   };
@@ -259,9 +282,9 @@ export default function App() {
         <AuthUI
           onSignIn={() => {
             setSession("Active");
-            setMode("Operations demo");
+            setMode(defaultDataset);
             clear();
-            land(person, "Operations demo");
+            land(person, defaultDataset);
             announce("Demo sign-in complete.", "success");
           }}
           onSignUp={() => announce("Account request previewed. No account was created.", "info")}
@@ -317,7 +340,7 @@ export default function App() {
             onExpandedGroupsChange={setOpenGroups}
             onNavigate={go}
             replay={replay}
-            onOpenOperations={() => changeMode("Operations demo")}
+            onOpenOperations={() => changeMode(defaultDataset)}
           />
 
           <div className="sidebar-footer">
@@ -352,15 +375,17 @@ export default function App() {
             }}
           />
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            <Button
-              aria-label="Demo controls"
-              onClick={() => setOverlay("Demo controls")}
-              className="max-[630px]:px-2.5"
-            >
-              <Icon name="sliders" size={16} />
-              <span className="max-[630px]:hidden">Demo controls</span>
-              <Icon name="down" size={13} className="max-[630px]:hidden" />
-            </Button>
+            {!prodCoreMode && (
+              <Button
+                aria-label="Demo controls"
+                onClick={() => setOverlay("Demo controls")}
+                className="max-[630px]:px-2.5"
+              >
+                <Icon name="sliders" size={16} />
+                <span className="max-[630px]:hidden">Demo controls</span>
+                <Icon name="down" size={13} className="max-[630px]:hidden" />
+              </Button>
+            )}
             <button
               aria-label={message("Notifications, {count} unread", locale, { count: unread })}
               aria-current={page === "Notifications" ? "page" : undefined}
@@ -459,12 +484,13 @@ export default function App() {
               search={search}
               setSearch={setSearch}
               go={go}
-              store={store}
+              store={effectiveStore}
               setStore={setStore}
               notificationRead={notificationRead}
               onNotificationReadChange={changeNotificationRead}
-              userDirectory={userDirectory}
+              userDirectory={effectiveUserDirectory}
               onUserCommand={changeUserDirectory}
+              core={core}
               announce={announce}
               changeScope={(x) => {
                 setScope(x);
@@ -476,12 +502,12 @@ export default function App() {
         </main>
         {overlay && (
           <Dialog title={overlay} close={() => setOverlay("")}>
-            {overlay === "Demo controls" && (
+            {!prodCoreMode && overlay === "Demo controls" && (
               <div className="grid gap-3">
                 <Select
                   label="Dataset"
                   value={mode}
-                  options={["Synthetic replay", "Operations demo"]}
+                  options={["Synthetic replay", "Operations demo", "Core connection"]}
                   onChange={changeMode}
                 />
                 <Select
@@ -532,18 +558,30 @@ export default function App() {
             {overlay === "Profile" && (
               <div className="grid gap-3">
                 <Facts
-                  items={[
-                    ["Identity", `${person.name} · ${person.id}`],
-                    ["Role", role],
-                    ["Organization", bankIdentity ? "Member bank · TEST_A" : "LAPNET"],
-                    ["Dataset", mode],
-                    ["Permitted scope", replay ? "Synthetic fixture" : memberScope],
-                    ["Session", session],
-                    ["Demo expiry", "17 Dec 2026 · 11:00 ICT"],
-                  ]}
+                  items={
+                    prodCoreMode
+                      ? [
+                          ["Identity", `${person.name} · ${person.id}`],
+                          ["Role", role],
+                          ["Organization", bankIdentity ? memberScope : "LAPNET"],
+                          ["Permitted scope", memberScope],
+                          ["Session", session],
+                        ]
+                      : [
+                          ["Identity", `${person.name} · ${person.id}`],
+                          ["Role", role],
+                          ["Organization", bankIdentity ? "Member bank · TEST_A" : "LAPNET"],
+                          ["Dataset", mode],
+                          ["Permitted scope", replay ? "Synthetic fixture" : memberScope],
+                          ["Session", session],
+                          ["Demo expiry", "17 Dec 2026 · 11:00 ICT"],
+                        ]
+                  }
                 />
                 <Button onClick={() => go("Login")}>Open login</Button>
-                <Button onClick={() => setOverlay("Session states")}>Session states</Button>
+                {!prodCoreMode && (
+                  <Button onClick={() => setOverlay("Session states")}>Session states</Button>
+                )}
                 <Button
                   className="min-[481px]:hidden"
                   disabled={!notificationsAllowed}

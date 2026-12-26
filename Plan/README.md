@@ -2,6 +2,7 @@
 
 Status: **planning complete; integration not implemented by this review**. Reviewed on 21 December 2026. The owner's latest instruction is to implement and verify **Core independently first**, using this portal as the functional reference. UI wiring comes after its backend contracts work independently.
 
+- [Core integration execution plan (24 Dec 2026 — Stages 0–7, 29-page mapping)](CORE_INTEGRATION_EXECUTION_PLAN.md)
 - [Core support plan and execution order](PORTAL_CORE_SUPPORT_PLAN.md)
 - [Every-page contract and acceptance matrix](PORTAL_PAGE_CONTRACT_MATRIX.md)
 - [WhatsApp connection, groups and delivery contract](WHATSAPP_CONNECTION_CONTRACT.md)

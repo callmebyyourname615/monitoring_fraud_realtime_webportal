@@ -165,16 +165,31 @@ export default function Transactions({
       {row.id === "Q-03" && store.reconciled && <small>Updated at 10:14 ICT</small>}
     </>
   );
-  const gatewayCell = (row: Request) => (
-    <>
-      <TransactionStatus value={row.action} />
-      {internal && (
-        <small>
-          {row.mode === "SHADOW" ? `Shadow · Would ${row.would.toLowerCase()}` : "Enforce"}
-        </small>
-      )}
-    </>
-  );
+  const gatewayCell = (row: Request) =>
+    o.core?.active ? (
+      <>
+        <TransactionStatus
+          value={row.riskLevel ?? (row.would === "BLOCK" ? "High" : "Low")}
+          kind="risk"
+        />
+        {internal && (
+          <small data-i18n={row.matchedRules?.length ? "off" : undefined}>
+            {row.matchedRules && row.matchedRules.length > 0
+              ? row.matchedRules.join(", ")
+              : "No risk rule triggered"}
+          </small>
+        )}
+      </>
+    ) : (
+      <>
+        <TransactionStatus value={row.action} />
+        {internal && (
+          <small>
+            {row.mode === "SHADOW" ? `Shadow · Would ${row.would.toLowerCase()}` : "Enforce"}
+          </small>
+        )}
+      </>
+    );
 
   return (
     <div ref={root} className="tx-page">
@@ -222,7 +237,10 @@ export default function Transactions({
             <span>Member</span>
             {internal ? (
               <select value={o.scope} onChange={(event) => o.changeScope(event.target.value)}>
-                {["All permitted members", "TEST_A", "TEST_B"].map((member) => (
+                {(o.core?.active
+                  ? ["All permitted members", ...o.core.members]
+                  : ["All permitted members", "TEST_A", "TEST_B"]
+                ).map((member) => (
                   <option key={member} value={member}>
                     {member === "All permitted members"
                       ? "All members"
@@ -236,19 +254,21 @@ export default function Transactions({
               </div>
             )}
           </label>
-          <label className="tx-field">
-            <span>Observation window · ICT</span>
-            <select
-              value={o.observationWindow}
-              onChange={(event) => {
-                o.onObservationWindowChange(event.target.value);
-                change("page", 0);
-              }}
-            >
-              <option value="09:15–10:15 ICT">09:15–10:15</option>
-              <option value="10:04–10:15 ICT">10:04–10:15</option>
-            </select>
-          </label>
+          {!o.core?.active && (
+            <label className="tx-field">
+              <span>Observation window · ICT</span>
+              <select
+                value={o.observationWindow}
+                onChange={(event) => {
+                  o.onObservationWindowChange(event.target.value);
+                  change("page", 0);
+                }}
+              >
+                <option value="09:15–10:15 ICT">09:15–10:15</option>
+                <option value="10:04–10:15 ICT">10:04–10:15</option>
+              </select>
+            </label>
+          )}
         </div>
         <div className="tx-filter-toolbar">
           <div className="tx-quick-filters" role="group" aria-label="Quick transaction filters">
@@ -412,8 +432,8 @@ export default function Transactions({
                     change("sort", filters.sort === "amount-desc" ? "amount-asc" : "amount-desc"),
                 },
               },
-              { label: "Gateway decision", width: 17 },
-              { label: "Core outcome", width: 17 },
+              { label: o.core?.active ? "Risk level" : "Gateway decision", width: 17 },
+              { label: o.core?.active ? "Transaction status" : "Core outcome", width: 17 },
             ]}
             rows={displayed.map((row) => ({
               id: row.id,

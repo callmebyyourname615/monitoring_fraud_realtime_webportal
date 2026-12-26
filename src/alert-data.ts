@@ -115,7 +115,22 @@ export type AlertCommand = {
   caseId?: string;
 };
 export function alertRequest(alert: AlertRecord) {
-  return requests.find((row) => row.id === alert.requestId && row.member === alert.member)!;
+  return (
+    requests.find((row) => row.id === alert.requestId && row.member === alert.member) ?? {
+      id: alert.requestId,
+      ref: alert.requestId,
+      time: alert.committedAt,
+      member: alert.member,
+      sender: alert.eventId,
+      receiver: alert.member,
+      amount: 0,
+      mode: "SHADOW",
+      action: "MONITOR",
+      would: "—",
+      dispatch: "NOT_FORWARDED",
+      outcome: "UNKNOWN",
+    }
+  );
 }
 export function deliveryAttempts(alert: AlertRecord, store: Store) {
   return (

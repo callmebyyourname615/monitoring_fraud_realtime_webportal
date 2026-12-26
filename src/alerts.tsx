@@ -49,11 +49,18 @@ export default function Alerts({
   useEffect(() => setDialog(null), [id]);
   const advancedId = useId();
   const manage = canManageAlerts(person);
-  const permitted = scopedAlerts(scope);
+  const liveCore = Boolean(o.core?.active);
+  const permitted = liveCore
+    ? (o.core?.alerts ?? []).filter(
+        (alert) => scope === "All permitted members" || alert.member === scope,
+      )
+    : scopedAlerts(scope);
   const record = permitted.find((alert) => alert.id === id);
-  const windowRows = permitted.filter(
-    (alert) => o.observationWindow !== "10:04–10:15 ICT" || alert.committedAt >= "10:04:00",
-  );
+  const windowRows = liveCore
+    ? permitted
+    : permitted.filter(
+        (alert) => o.observationWindow !== "10:04–10:15 ICT" || alert.committedAt >= "10:04:00",
+      );
   const statusMatches = (alert: AlertRecord, state: string) =>
     state === "All alerts" ||
     (state === "Open" && alertState(alert, store) !== "Closed") ||
@@ -100,8 +107,15 @@ export default function Alerts({
     setSearch("");
     setFilters({ ...initialAlertFilters, ...values });
   };
-  const run = (_alertId: string, command: AlertCommand): string | void => {
+  const run = (alertId: string, command: AlertCommand): string | void => {
     if (!manage) return "This mock action is available only in the LAPNET view.";
+    if (liveCore && (command.kind === "acknowledge" || command.kind === "close")) {
+      void o.core?.reviewAlert(
+        alertId,
+        command.kind === "acknowledge" ? "acknowledge" : "resolve",
+        command.reason || "portal_review",
+      );
+    }
     const labels: Record<AlertCommand["kind"], string> = {
       acknowledge: "Acknowledgment",
       assign: "Assignment",

@@ -96,7 +96,7 @@ export function permittedLatencyRoutes(person: Person) {
   );
 }
 export const routeName = (route: LatencyRoute) =>
-  `${liveBanks[route.from].name} → ${liveBanks[route.to].name}`;
+  `${liveBanks[route.from]?.name ?? route.from} → ${liveBanks[route.to]?.name ?? route.to}`;
 export const latencyBuckets = (route: LatencyRoute, range: string) =>
   route.buckets.slice(range === "30 minutes" ? 0 : -5);
 export const nearestRank = (values: number[], percentile: number): number | null => {

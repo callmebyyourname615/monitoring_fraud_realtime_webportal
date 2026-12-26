@@ -496,18 +496,19 @@ export default function ReportsAnalytics({
     validReportingRange(criteria) &&
     criteria.from >= reportingBounds.from &&
     criteria.to <= reportingBounds.to;
-  const rows = valid ? selectReportingBuckets(access, criteria) : [];
-  const record = reportingSnapshots.find(
-    (report) => report.id === o.id && canReadReportingSnapshot(report, access),
+  const coreActive = Boolean(o.core?.active);
+  const rows = coreActive ? [] : valid ? selectReportingBuckets(access, criteria) : [];
+  const snapshotPool = coreActive ? (o.core?.reportJobs ?? []) : reportingSnapshots;
+  const record = snapshotPool.find(
+    (report) => report.id === o.id && (coreActive || canReadReportingSnapshot(report, access)),
   );
   const query = o.search.trim().toLowerCase();
-  const reports = reportingSnapshots
+  const reports = snapshotPool
     .filter(
       (report) =>
-        canReadReportingSnapshot(report, access) &&
+        (coreActive || canReadReportingSnapshot(report, access)) &&
         (bank === reportingAllBanks || report.bank === bank) &&
-        report.to >= criteria.from &&
-        report.from <= criteria.to &&
+        (coreActive || (report.to >= criteria.from && report.from <= criteria.to)) &&
         (filters.status === "All states" || filters.status === report.status) &&
         (filters.type === "All report types" || filters.type === report.type) &&
         [

@@ -358,7 +358,12 @@ export default function MemberReports({
     previous = useRef(o.id),
     returning = useRef<{ id: string; scroll: number } | null>(null);
   const [dialog, setDialog] = useState(false);
-  const permitted = scopedReportBatches(o.scope),
+  const coreActive = Boolean(o.core?.active);
+  const permitted = coreActive
+    ? (o.core?.memberReports ?? []).filter(
+        (batch) => o.scope === "All permitted members" || batch.member === o.scope,
+      )
+    : scopedReportBatches(o.scope),
     batch = permitted.find((batch) => batch.id === o.id),
     q = o.search.trim().toLowerCase();
   const matches = permitted
