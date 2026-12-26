@@ -1,12 +1,12 @@
-# MonitorPortal — AI & Engineering Handoff (Delivery 86 packaged — 26 December 2026)
+# MonitorPortal — AI & Engineering Handoff (Delivery 87 packaged — 26 December 2026)
 
 ## Release & Sync Status
 | Component | Version / Ref | Status |
 | --- | --- | --- |
-| **MonitorPortal Git (`main`)** | `dae5db8` (Delivery 86 source) | Pushed & verified (`tsc`, `i18n:check`, all 6 domain tests, `vite build` PASS) |
-| **Core Repo (`core/mariadb-paged35` & `main`)** | `c4f3bf6`+ | Synced with Delivery 86 handoff |
-| **Packaged Bundle (Mac)** | `/Users/macbookpro/Downloads/2/86/lmps-portal-core-app01-f3027c9ee447.tar.gz` | 38/38 E2E PASS; SHA256 `2bacb359c9a2a78bc39b9c47cb22a194afddec8688a29e51d38ceb8ef2b96a20` |
-| **`app01` Live Runtime** | `shadow-worker` Delivery 77 + `portal-live` Delivery 85 | Delivery 86 portal-only rollout pending (fixes live `AnimatedBeam` center-alignment on dynamic growth/reorder, `LFX` badge contrast, left-edge clipping) |
+| **MonitorPortal Git (`main`)** | `8c6db79` (Delivery 87 source) | Pushed & verified (`tsc`, `i18n:check`, all 6 domain tests, `vite build` PASS) |
+| **Core Repo (`core/mariadb-paged35` & `main`)** | `169c678`+ | Synced with Delivery 87 handoff |
+| **Packaged Bundle (Mac)** | `/Users/macbookpro/Downloads/2/87/lmps-portal-core-app01-290157c5c2de.tar.gz` | 38/38 E2E PASS; SHA256 `ac1c84e14d445a6d2ba8b5261e600cf102eef2b3bc43b516a63b607bc97a0d24` |
+| **`app01` Live Runtime** | `shadow-worker` Delivery 77 + `portal-live` Delivery 85/86 | Delivery 87 portal-only rollout pending (permanent fixed left/right member slot order + live beam alignment + `LFX` contrast + unclipped labels) |
 
 ## Current State
 - **Streamlined 12-Page / 4-Group Navigation (`src/demo-data.ts`, `src/App.tsx`, `src/operations.tsx`):**
