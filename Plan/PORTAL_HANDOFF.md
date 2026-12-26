@@ -1,11 +1,18 @@
-# MonitorPortal — AI & Engineering Handoff (Synced with Delivery 76)
+# MonitorPortal — AI & Engineering Handoff (Delivery 80 packaged; app01 currently on Delivery 77)
 
 ## Current State
-- **Production Default:** Locked to `Core connection` in `src/App.tsx` (`!import.meta.env.DEV || import.meta.env.VITE_DEFAULT_DATASET === "Core connection"`). Production builds (`pnpm build`) strip all demo controls, PROD/UAT switchers, and synthetic `initialLiveRows()` / `makeLiveRequest()` generators automatically.
+- **Streamlined 11-Page / 4-Group Navigation (`src/demo-data.ts`, `src/App.tsx`, `src/operations.tsx`):**
+  - **Operations:** `Overview`, `Realtime Monitor`, `Transactions`, `Reports & Analytics`
+  - **Investigations:** `Alerts` (with embedded `Cases` tab), `Relationships`, `Lists`
+  - **Governance:** `Rules & policies`, `WhatsApp` (with embedded `Alert Delivery Monitoring` tab)
+  - **Administration:** `User Management`, `Health & rollout`
+  - Cut/redundant/static pages (`Reconciliation`, `Reversal Monitoring`, `Member Bank Monitoring`, `SLA & Latency Monitoring`, `Notifications`, `Appeals`, `Accounts`, `Simulations`, `Approvals`, `Member reports`, `Labels`, `Models`, `Access`, `Audit`) are closed in `disabledPages` and removed from sidebar/polling.
+  - Top-right Bell icon shows live Open Alerts count and opens `Alerts` directly (eliminating duplicate Lao `ການແຈ້ງເຕືອນ` menu).
+- **Production Default:** Locked to `Core connection` in `src/App.tsx` (`!import.meta.env.DEV || import.meta.env.VITE_DEFAULT_DATASET === "Core connection"`). Production builds (`npm run build`) strip all demo controls, PROD/UAT switchers, and synthetic `initialLiveRows()` / `makeLiveRequest()` generators automatically.
 - **Core BFF Integration (`src/core-adapter/`):**
   - `client.ts` — Same-origin `/api/portal/v1/*` HTTP client (`credentials: "same-origin"`, `cache: "no-store"`, CSRF header propagation).
-  - `mappers.ts` — Maps live Core stream, shadow alerts (`FACT:*` tags stripped for clean UI), reversals, member bank monitoring, latency, deliveries, cases, appeals, lists, labels, approvals, simulations, and users.
-  - `use-core-portal.ts` — Initial load + diff-guarded 15s live polling + instant catch-up on browser tab visibility/focus return.
+  - `mappers.ts` — Maps live Core stream, shadow alerts (`FACT:*` tags stripped for clean UI), deliveries, cases, lists, health, rules, policies, and users.
+  - `use-core-portal.ts` — Initial load (9 active endpoints) + diff-guarded 15s live polling (4 live endpoints: stream, alerts, deliveries, health) + instant catch-up on browser tab visibility/focus return.
 - **Realtime Monitor (`src/realtime-monitor.tsx` & `src/realtime-monitor.css`):**
   - Auto-play live cross-bank feed (no Play/Pause button), 2-second `/api/portal/v1/transactions/stream` poller, drip-queue conveyor (`520ms` paced slide-in), GSAP FLIP vertical glide (without `revertOnUpdate` flicker), 5.5s CSS keyframe arrival highlight + `New` badge + alert risk highlighting.
 - **Lao Explanations & 27 LAPNet Bank Logos:**
