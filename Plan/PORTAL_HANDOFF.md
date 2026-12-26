@@ -1,8 +1,8 @@
-# MonitorPortal — AI & Engineering Handoff (Delivery 82 packaged; app01 currently on Delivery 77)
+# MonitorPortal — AI & Engineering Handoff (Delivery 83 packaged; app01 currently on Delivery 77)
 
 ## Current State
-- **Streamlined 11-Page / 4-Group Navigation (`src/demo-data.ts`, `src/App.tsx`, `src/operations.tsx`):**
-  - **Operations:** `Overview`, `Realtime Monitor`, `Transactions`, `Reports & Analytics`
+- **Streamlined 12-Page / 4-Group Navigation (`src/demo-data.ts`, `src/App.tsx`, `src/operations.tsx`):**
+  - **Operations:** `Overview`, `Realtime Monitor`, `Monitors Member` (live LAPNet `AnimatedBeam` network hub in `src/components/ui/honest-animated-beam.tsx` + `src/monitors-member.tsx`), `Transactions`, `Reports & Analytics`
   - **Investigations:** `Alerts` (with embedded `Cases` tab), `Relationships`, `Lists`
   - **Governance:** `Rules & policies`, `WhatsApp` (with embedded `Alert Delivery Monitoring` tab)
   - **Administration:** `User Management`, `Health & rollout`

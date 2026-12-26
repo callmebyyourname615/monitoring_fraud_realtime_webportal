@@ -9,7 +9,13 @@ export const groups = [
   {
     label: "Operations",
     icon: "overview",
-    pages: ["Overview", "Realtime Monitor", "Transactions", "Reports & Analytics"],
+    pages: [
+      "Overview",
+      "Realtime Monitor",
+      "Monitors Member",
+      "Transactions",
+      "Reports & Analytics",
+    ],
   },
   { label: "Investigations", icon: "briefcase", pages: ["Alerts", "Relationships", "Lists"] },
   { label: "Governance", icon: "shield", pages: ["Rules & policies", "WhatsApp"] },
@@ -64,6 +70,7 @@ export function canSee(person: Person, page: string) {
     return [
       "Overview",
       "Realtime Monitor",
+      "Monitors Member",
       "Transactions",
       "Reports & Analytics",
       "Alerts",

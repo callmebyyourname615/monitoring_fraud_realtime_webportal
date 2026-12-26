@@ -42,6 +42,7 @@ import type { CorePortalConnectionState } from "./core-adapter/use-core-portal";
 
 const Overview = lazy(() => import("./overview"));
 const RealtimeMonitor = lazy(() => import("./realtime-monitor"));
+const MonitorsMember = lazy(() => import("./monitors-member"));
 const Transactions = lazy(() => import("./transactions"));
 const Alerts = lazy(() => import("./alerts"));
 const Cases = lazy(() => import("./cases"));
@@ -377,6 +378,19 @@ export default function Operations(p: Props) {
         }
       >
         <RealtimeMonitor o={o} />
+      </Suspense>
+    );
+  } else if (page === "Monitors Member") {
+    return (
+      <Suspense
+        fallback={
+          <div aria-busy="true" aria-label="Loading member monitor" className="grid gap-6">
+            <Skeleton className="h-20" />
+            <Skeleton className="h-96" />
+          </div>
+        }
+      >
+        <MonitorsMember o={o} />
       </Suspense>
     );
   } else if (page === "Overview") {
