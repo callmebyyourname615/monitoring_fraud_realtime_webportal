@@ -1,4 +1,4 @@
-# MonitorPortal — AI & Engineering Handoff (Delivery 81 packaged; app01 currently on Delivery 77)
+# MonitorPortal — AI & Engineering Handoff (Delivery 82 packaged; app01 currently on Delivery 77)
 
 ## Current State
 - **Streamlined 11-Page / 4-Group Navigation (`src/demo-data.ts`, `src/App.tsx`, `src/operations.tsx`):**
@@ -21,6 +21,11 @@
 - **Reports & Analytics (`src/reports-analytics.tsx` & `src/reporting-data.ts`):**
   - Live Core aggregation (`buildLiveReportingBuckets`, `buildLiveReportingSnapshots`, dynamic `reportingByRoute`) computes KPI cards, transaction trend charts, outcome donuts, directed bank-route tables, and daily breakdowns directly from live Core transactions/alerts with dynamic ICT date bounds.
   - Real UTF-8 BOM `.csv` download (`buildReportingCsv`) and printable PDF (`window.print()`) via the Export report dialog.
+- **Full Live Core Action Coverage (All 13 Active Routes Verified):**
+  - `Alerts` (`#alerts`): Real `acknowledge`, `resolve`, `false-positive` (feeds Core allowlist), `create-case`, and `link-case` actions wired to `/api/portal/v1/alerts/:id/commands` and `/api/portal/v1/cases`.
+  - `Cases` (`#cases` tab inside `Alerts`): Real `createCase` and `commandCase` (`assign`, `start`, `escalate`, `resolve`, `reopen`, `note`, `link`) with live LAPNet member dropdown.
+  - `Lists` (`#lists`): Real `createListEntry` (Watchlist / Restriction List with 12-char hex entity hash prefix) and `commandListEntry` (`renew`, `revoke`) syncing immediately to `core-feedback.json` for `shadow-worker` hot-reload.
+  - `Alert Delivery Monitoring` (`#alert-delivery` tab inside `WhatsApp`): Real refresh via `core.refresh()`, dynamic destination filter, and live clock age/period calculation.
 - **WhatsApp (`src/whatsapp.tsx` & `src/whatsapp-dialogs.tsx`):**
   - Production mode uses live `/api/portal/whatsapp*` HTTP service backed by WAHA Gateway (zero mock fallback; fails closed with `503 unavailable` when gateway is offline).
 

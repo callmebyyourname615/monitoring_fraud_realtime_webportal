@@ -410,8 +410,40 @@ export default function Lists({
           kind={dialog}
           entry={dialog === "propose" ? undefined : record}
           scope={scope}
+          members={o.core?.members}
+          liveCore={liveCore}
           close={() => setDialog(null)}
-          preview={() => {
+          preview={(values) => {
+            if (liveCore && o.core) {
+              const reason = values.reason || listActionLabels[dialog];
+              if (dialog === "propose") {
+                const entryKind = (
+                  values.kind === "restriction" ? "restriction" : "watch"
+                ).toUpperCase() as "WATCH" | "RESTRICTION";
+                void o.core
+                  .createListEntry({
+                    kind: entryKind,
+                    member: values.member || (scope !== "All permitted members" ? scope : "BCEL"),
+                    entityHashPrefix12: (values.token || "").toLowerCase(),
+                    reason,
+                  })
+                  .then((res) =>
+                    o.announce(res.ok ? "List updated." : "Action failed.", res.ok ? "success" : "error"),
+                  );
+              } else if (record && (dialog === "renew" || dialog === "revoke")) {
+                void o.core
+                  .commandListEntry(record.id, {
+                    command: dialog,
+                    expectedRevision: record.revision ?? 1,
+                    reason,
+                  })
+                  .then((res) =>
+                    o.announce(res.ok ? "List updated." : "Action failed.", res.ok ? "success" : "error"),
+                  );
+              }
+              setDialog(null);
+              return;
+            }
             o.announce(
               `${listActionLabels[dialog]} preview only. No entry, approval or payment was changed.`,
               "info",

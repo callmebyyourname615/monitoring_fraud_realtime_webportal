@@ -109,12 +109,49 @@ export default function Alerts({
   };
   const run = (alertId: string, command: AlertCommand): string | void => {
     if (!manage) return "This mock action is available only in the LAPNET view.";
-    if (liveCore && (command.kind === "acknowledge" || command.kind === "close")) {
-      void o.core?.reviewAlert(
-        alertId,
-        command.kind === "acknowledge" ? "acknowledge" : "resolve",
-        command.reason || "portal_review",
-      );
+    if (liveCore && o.core) {
+      const targetAlert = permitted.find((a) => a.id === alertId);
+      if (command.kind === "acknowledge" || command.kind === "close") {
+        const isFp = command.kind === "close" && command.resolution === "False positive";
+        const apiCmd =
+          command.kind === "acknowledge" ? "acknowledge" : isFp ? "false-positive" : "resolve";
+        void o.core
+          .reviewAlert(alertId, apiCmd, command.reason || "portal_review")
+          .then((res) =>
+            o.announce(res.ok ? "Alert updated." : "Action failed.", res.ok ? "success" : "error"),
+          );
+        setDialog(null);
+        return;
+      }
+      if (command.kind === "create-case" && targetAlert) {
+        void o.core
+          .createCase({
+            member: targetAlert.member,
+            title: command.title || [targetAlert.requestId, targetAlert.member].join(" · "),
+            alertId: targetAlert.id,
+            reason: command.reason || "portal_review",
+          })
+          .then((res) =>
+            o.announce(res.ok ? "Case created." : "Action failed.", res.ok ? "success" : "error"),
+          );
+        setDialog(null);
+        return;
+      }
+      if (command.kind === "link-case" && command.caseId) {
+        const c = store.cases.find((item) => item.id === command.caseId);
+        void o.core
+          .commandCase(command.caseId, {
+            command: "link",
+            expectedRevision: c?.revision ?? 1,
+            alertId,
+            reason: command.reason || "portal_review",
+          })
+          .then((res) =>
+            o.announce(res.ok ? "Case updated." : "Action failed.", res.ok ? "success" : "error"),
+          );
+        setDialog(null);
+        return;
+      }
     }
     const labels: Record<AlertCommand["kind"], string> = {
       acknowledge: "Acknowledgment",
@@ -587,6 +624,7 @@ export default function Alerts({
           kind={dialog.kind}
           alert={currentDialog}
           store={store}
+          liveCore={liveCore}
           close={() => setDialog(null)}
           submit={(command) => run(currentDialog.id, command)}
         />

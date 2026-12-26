@@ -95,6 +95,33 @@ export type CorePortalConnectionState = {
   ) => Promise<{ ok: boolean; code?: string }>;
   markNotificationsRead: (ids: string[], read: boolean) => Promise<void>;
   applyUserCommand: (command: UserCommand) => Promise<{ ok: boolean; id?: string; code?: string }>;
+  createCase: (body: {
+    member: string;
+    title: string;
+    alertId?: string;
+    reason: string;
+  }) => Promise<{ ok: boolean; code?: string }>;
+  commandCase: (
+    caseId: string,
+    body: {
+      command: string;
+      expectedRevision: number;
+      reason: string;
+      assignee?: string;
+      alertId?: string;
+      visibility?: string;
+    },
+  ) => Promise<{ ok: boolean; code?: string }>;
+  createListEntry: (body: {
+    kind: "WATCH" | "RESTRICTION";
+    member: string;
+    entityHashPrefix12: string;
+    reason: string;
+  }) => Promise<{ ok: boolean; code?: string }>;
+  commandListEntry: (
+    listId: string,
+    body: { command: "renew" | "revoke"; expectedRevision: number; reason: string },
+  ) => Promise<{ ok: boolean; code?: string }>;
 };
 
 const emptyUserDirectory: UserDirectory = { users: [], events: [] };
@@ -456,6 +483,91 @@ export function useCorePortalState(active: boolean, personaId: string): CorePort
     [client, refresh],
   );
 
+  const makeKey = (...parts: string[]) =>
+    [...parts, String(Date.now()), Math.random().toString(36).slice(2, 8)].join("-");
+
+  const createCase = useCallback(
+    async (body: { member: string; title: string; alertId?: string; reason: string }) => {
+      try {
+        await client.createCase({
+          ...body,
+          idempotencyKey: makeKey("case", "create"),
+        });
+        refresh();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, code: err instanceof CoreApiError ? err.code : "CORE_UNAVAILABLE" };
+      }
+    },
+    [client, refresh],
+  );
+
+  const commandCase = useCallback(
+    async (
+      caseId: string,
+      body: {
+        command: string;
+        expectedRevision: number;
+        reason: string;
+        assignee?: string;
+        alertId?: string;
+        visibility?: string;
+      },
+    ) => {
+      try {
+        await client.caseCommand(caseId, {
+          ...body,
+          idempotencyKey: makeKey("case", body.command),
+        });
+        refresh();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, code: err instanceof CoreApiError ? err.code : "CORE_UNAVAILABLE" };
+      }
+    },
+    [client, refresh],
+  );
+
+  const createListEntry = useCallback(
+    async (body: {
+      kind: "WATCH" | "RESTRICTION";
+      member: string;
+      entityHashPrefix12: string;
+      reason: string;
+    }) => {
+      try {
+        await client.createList({
+          ...body,
+          idempotencyKey: makeKey("list", "create"),
+        });
+        refresh();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, code: err instanceof CoreApiError ? err.code : "CORE_UNAVAILABLE" };
+      }
+    },
+    [client, refresh],
+  );
+
+  const commandListEntry = useCallback(
+    async (
+      listId: string,
+      body: { command: "renew" | "revoke"; expectedRevision: number; reason: string },
+    ) => {
+      try {
+        await client.listCommand(listId, {
+          ...body,
+          idempotencyKey: makeKey("list", body.command),
+        });
+        refresh();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, code: err instanceof CoreApiError ? err.code : "CORE_UNAVAILABLE" };
+      }
+    },
+    [client, refresh],
+  );
+
   return {
     active,
     status,
@@ -492,5 +604,9 @@ export function useCorePortalState(active: boolean, personaId: string): CorePort
     reviewApproval,
     markNotificationsRead,
     applyUserCommand,
+    createCase,
+    commandCase,
+    createListEntry,
+    commandListEntry,
   };
 }

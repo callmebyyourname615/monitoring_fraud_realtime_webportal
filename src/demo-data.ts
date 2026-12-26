@@ -183,6 +183,7 @@ export type Case = {
   notes: Note[];
   source: string;
   disposition?: string;
+  revision?: number;
 };
 export type Proposal = {
   id: string;

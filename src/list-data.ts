@@ -20,6 +20,7 @@ export type ListEntry = {
   validFrom: string;
   validUntil: string;
   revokedAt?: string;
+  revision?: number;
   evidence: { id: string; title: string; source: string }[];
   history: { at: string; title: string; text: string; actor: string }[];
 };

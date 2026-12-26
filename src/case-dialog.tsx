@@ -8,6 +8,8 @@ export default function CaseActionDialog({
   record,
   requests,
   scope,
+  members,
+  liveCore = false,
   close,
   preview,
 }: {
@@ -15,21 +17,32 @@ export default function CaseActionDialog({
   record?: Case;
   requests: Request[];
   scope: string;
+  members?: string[];
+  liveCore?: boolean;
   close: () => void;
-  preview: () => void;
+  preview: (values: Record<string, string>) => void;
 }) {
   const hint = useId();
   const eligible = record
     ? requests.filter((row) => row.member === record.member && !record.links.includes(row.id))
     : [];
+  const memberOptions =
+    scope !== "All permitted members"
+      ? [scope]
+      : liveCore && members && members.length > 0
+        ? [...new Set(members)]
+        : ["TEST_A", "TEST_B"];
   return (
-    <Dialog title={`${caseActionLabels[kind]} · Mock`} close={close}>
+    <Dialog title={liveCore ? caseActionLabels[kind] : `${caseActionLabels[kind]} · Mock`} close={close}>
       <form
         className="al-action-form"
 
         onSubmit={(event) => {
           event.preventDefault();
-          preview();
+          const values = Object.fromEntries(
+            [...new FormData(event.currentTarget).entries()].map(([k, v]) => [k, String(v).trim()]),
+          );
+          preview(values);
         }}
       >
         <div className="al-dialog-context">
@@ -53,11 +66,9 @@ export default function CaseActionDialog({
             <label>
               <span>Member bank</span>
               <select name="member">
-                {(scope === "All permitted members" ? ["TEST_A", "TEST_B"] : [scope]).map(
-                  (member) => (
-                    <option key={member}>{member}</option>
-                  ),
-                )}
+                {memberOptions.map((member) => (
+                  <option key={member}>{member}</option>
+                ))}
               </select>
             </label>
             <label>
@@ -173,7 +184,7 @@ export default function CaseActionDialog({
         <div className="al-form-actions">
           <Button onClick={close}>Cancel</Button>
           <Button type="submit" primary disabled={kind === "link" && !eligible.length}>
-            Preview action
+            {liveCore ? "Confirm action" : "Preview action"}
           </Button>
         </div>
       </form>

@@ -470,8 +470,57 @@ export default function Cases({
           record={record}
           requests={o.allRows}
           scope={scope}
+          members={o.core?.members}
+          liveCore={Boolean(o.core?.active)}
           close={() => setDialog(null)}
-          preview={() => {
+          preview={(values) => {
+            if (o.core?.active) {
+              const reason = values.reason || values.title || caseActionLabels[dialog];
+              if (dialog === "create") {
+                void o.core
+                  .createCase({
+                    member: values.member || (scope !== "All permitted members" ? scope : "BCEL"),
+                    title: values.title || "Case",
+                    reason,
+                  })
+                  .then((res) =>
+                    o.announce(res.ok ? "Case created." : "Action failed.", res.ok ? "success" : "error"),
+                  );
+              } else if (record) {
+                const cmdMap: Record<string, string> = {
+                  assign: "assign",
+                  start: "start",
+                  escalate: "escalate",
+                  resolve: "resolve",
+                  reopen: "reopen",
+                  note: "note",
+                  evidence: "note",
+                  link: "link",
+                };
+                const cmd = cmdMap[dialog] ?? "note";
+                const vis =
+                  values.visibility === "Member-visible preview"
+                    ? "MEMBER_SHARED"
+                    : "internal".toUpperCase();
+                void o.core
+                  .commandCase(record.id, {
+                    command: cmd,
+                    expectedRevision: record.revision ?? 1,
+                    reason:
+                      dialog === "evidence" && values.reference
+                        ? `${values.reference}: ${values.source || ""} ${reason}`.trim()
+                        : reason,
+                    assignee: values.owner || undefined,
+                    alertId: values.request || undefined,
+                    visibility: vis,
+                  })
+                  .then((res) =>
+                    o.announce(res.ok ? "Case updated." : "Action failed.", res.ok ? "success" : "error"),
+                  );
+              }
+              setDialog(null);
+              return;
+            }
             o.announce(
               `${caseActionLabels[dialog]} preview only. No case or payment was changed.`,
               "info",

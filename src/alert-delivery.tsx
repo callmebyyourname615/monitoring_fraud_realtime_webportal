@@ -391,12 +391,28 @@ export default function AlertDelivery({
   const scoped = permitted.filter(
     (job) =>
       (bank === "All permitted members" || deliveryDecision(job).bank === bank) &&
-      deliveryInPeriod(job, filters.period),
+      (liveCore
+        ? filters.period !== "Last 15 minutes" || Date.now() - Date.parse(job.created) <= 900_000
+        : deliveryInPeriod(job, filters.period)),
   );
   const summary = deliverySummary(scoped);
-  const destinations = deliveryDestinations.filter((destination) =>
-    scoped.some((job) => job.destinationId === destination.id),
-  );
+  const liveAgeSec = (job: DeliveryJob) =>
+    liveCore
+      ? Math.max(0, Math.floor((Date.now() - Date.parse(job.created)) / 1000))
+      : deliveryAgeSeconds(job);
+  const oldestPendingSec = (() => {
+    if (!liveCore) return summary.oldest;
+    const out = scoped.filter((item) =>
+      ["Queued", "Processing", "Retry scheduled"].includes(item.status),
+    );
+    return out.length ? Math.max(...out.map(liveAgeSec)) : null;
+  })();
+  const snapshotStamp = liveCore ? new Date().toISOString() : deliverySnapshot;
+  const destinations = liveCore
+    ? [...new Map(scoped.map((job) => [job.destinationId, deliveryDestination(job)])).values()]
+    : deliveryDestinations.filter((destination) =>
+        scoped.some((job) => job.destinationId === destination.id),
+      );
   const selectedDestination = destinations.some(
     (destination) => destination.id === filters.destination,
   )
@@ -467,12 +483,17 @@ export default function AlertDelivery({
               </h1>
             </div>
             <Button
-              onClick={() =>
+              onClick={() => {
+                if (liveCore && o.core) {
+                  o.core.refresh();
+                  o.announce("Delivery list refreshed.", "success");
+                  return;
+                }
                 o.announce(
                   "Delivery snapshot preview refreshed. No provider request was sent.",
                   "info",
-                )
-              }
+                );
+              }}
             >
               <Icon name="refresh" size={16} />
               Refresh snapshot
@@ -560,10 +581,10 @@ export default function AlertDelivery({
                   })}
                 </span>
                 <span>
-                  Oldest pending <Age seconds={summary.oldest} />
+                  Oldest pending <Age seconds={oldestPendingSec} />
                 </span>
-                <time dateTime={deliverySnapshot}>
-                  {deliveryDate(deliverySnapshot)} · {deliveryTime(deliverySnapshot)}
+                <time dateTime={snapshotStamp}>
+                  {deliveryDate(snapshotStamp)} · {deliveryTime(snapshotStamp)}
                 </time>
               </div>
               <div className="dl-result-actions">
@@ -637,7 +658,7 @@ export default function AlertDelivery({
                     </span>,
                     <div className="dl-age">
                       {job.status !== "Delivery confirmed" && job.status !== "Dead letter" ? (
-                        <Age seconds={deliveryAgeSeconds(job)} />
+                        <Age seconds={liveAgeSec(job)} />
                       ) : (
                         "—"
                       )}

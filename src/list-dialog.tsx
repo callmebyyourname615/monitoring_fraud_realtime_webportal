@@ -6,35 +6,53 @@ export default function ListDialog({
   kind,
   entry,
   scope,
+  members,
+  liveCore = false,
   close,
   preview,
 }: {
   kind: ListAction;
   entry?: ListEntry;
   scope: string;
+  members?: string[];
+  liveCore?: boolean;
   close: () => void;
-  preview: () => void;
+  preview: (values: Record<string, string>) => void;
 }) {
   const [type, setType] = useState<ListKind>(entry?.kind ?? "Watchlist");
   const [error, setError] = useState("");
   const errorRef = useRef<HTMLParagraphElement>(null);
   const hint = useId();
+  const memberOptions =
+    scope !== "All permitted members"
+      ? [scope]
+      : liveCore && members && members.length > 0
+        ? [...new Set(members)]
+        : ["TEST_A", "TEST_B"];
   useEffect(() => {
     if (error) errorRef.current?.focus();
   }, [error]);
   return (
-    <Dialog title={`${listActionLabels[kind]} · Mock`} close={close}>
+    <Dialog title={liveCore ? listActionLabels[kind] : `${listActionLabels[kind]} · Mock`} close={close}>
       <form
         className="al-action-form"
 
         onSubmit={(event) => {
           event.preventDefault();
           const values = new FormData(event.currentTarget);
-          if (kind !== "revoke" && String(values.get("until")) <= String(values.get("from"))) {
+          if (
+            !liveCore &&
+            kind !== "revoke" &&
+            String(values.get("until")) <= String(values.get("from"))
+          ) {
             setError("Valid until must be later than valid from.");
             return;
           }
-          preview();
+          const flat = Object.fromEntries(
+            [...values.entries()].map(([k, v]) => [k, String(v).trim()]),
+          );
+          flat.kind = type === "Authorized restriction" ? "restriction" : "watch";
+          preview(flat);
         }}
       >
         <div className="al-dialog-context">
@@ -56,43 +74,46 @@ export default function ListDialog({
             <label>
               <span>Member scope</span>
               <select name="member">
-                {(scope === "All permitted members" ? ["TEST_A", "TEST_B"] : [scope]).map(
-                  (member) => (
-                    <option key={member}>{member}</option>
-                  ),
-                )}
+                {memberOptions.map((member) => (
+                  <option key={member}>{member}</option>
+                ))}
               </select>
             </label>
             <label>
-              <span>Fictional account token</span>
+              <span>{liveCore ? "Account hash (12 hex chars)" : "Fictional account token"}</span>
               <input
                 name="token"
-                defaultValue="X-95"
-                pattern="X-[0-9]{2,4}"
-
+                defaultValue={liveCore ? "" : "X-95"}
+                minLength={liveCore ? 12 : undefined}
+                maxLength={liveCore ? 12 : undefined}
+                pattern={liveCore ? /^[0-9a-fA-F]{12}$/.source : "X-[0-9]{2,4}"}
                 required
               />
             </label>
-            <label>
-              <span>Issuer</span>
-              <input
-                name="issuer"
-                required
-                maxLength={180}
-                placeholder="Fictional issuer or review team"
-              />
-            </label>
-            <label>
-              <span>Direction scope</span>
-              <select name="direction">
-                <option>Any observed direction</option>
-                <option>Outgoing requests</option>
-                <option>Incoming requests</option>
-              </select>
-            </label>
+            {!liveCore && (
+              <>
+                <label>
+                  <span>Issuer</span>
+                  <input
+                    name="issuer"
+                    required
+                    maxLength={180}
+                    placeholder="Fictional issuer or review team"
+                  />
+                </label>
+                <label>
+                  <span>Direction scope</span>
+                  <select name="direction">
+                    <option>Any observed direction</option>
+                    <option>Outgoing requests</option>
+                    <option>Incoming requests</option>
+                  </select>
+                </label>
+              </>
+            )}
           </>
         )}
-        {type === "Authorized restriction" && (
+        {!liveCore && type === "Authorized restriction" && (
           <label>
             <span>
               {kind === "revoke"
@@ -108,18 +129,20 @@ export default function ListDialog({
             />
           </label>
         )}
-        <label>
-          <span>Synthetic evidence reference</span>
-          <input
-            name="evidence"
-            required
-            maxLength={100}
-            pattern="EVD-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*"
+        {!liveCore && (
+          <label>
+            <span>Synthetic evidence reference</span>
+            <input
+              name="evidence"
+              required
+              maxLength={100}
+              pattern="EVD-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*"
 
-            placeholder="EVD-LI-06"
-          />
-        </label>
-        {kind !== "revoke" && (
+              placeholder="EVD-LI-06"
+            />
+          </label>
+        )}
+        {!liveCore && kind !== "revoke" && (
           <>
             <label>
               <span>
@@ -155,7 +178,7 @@ export default function ListDialog({
         <div className="al-form-actions">
           <Button onClick={close}>Cancel</Button>
           <Button type="submit" primary>
-            Preview proposal
+            {liveCore ? "Confirm action" : "Preview proposal"}
           </Button>
         </div>
       </form>

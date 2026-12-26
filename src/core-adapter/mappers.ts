@@ -169,6 +169,7 @@ export function mapCoreCaseToPortal(raw: Record<string, unknown>): Case {
       };
     }),
     source: "core",
+    revision: typeof raw.revision === "number" ? raw.revision : 1,
   };
 }
 
@@ -282,6 +283,7 @@ export function mapCoreListToPortal(raw: Record<string, unknown>): ListEntry {
     updatedAt: String(lastHist.at ?? ""),
     validFrom: String(firstHist.at ?? ""),
     validUntil: String(raw.expiresAt ?? ""),
+    revision: typeof raw.revision === "number" ? raw.revision : 1,
     evidence: [],
     history: histRaw.map((h) => {
       const e = (h ?? {}) as Record<string, unknown>;

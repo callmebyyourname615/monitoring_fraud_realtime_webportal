@@ -23,12 +23,14 @@ export default function AlertActionDialog({
   kind,
   alert,
   store,
+  liveCore = false,
   close,
   submit,
 }: {
   kind: AlertDialogKind;
   alert: AlertRecord;
   store: Store;
+  liveCore?: boolean;
   close: () => void;
   submit: (command: AlertCommand) => string | void;
 }) {
@@ -44,7 +46,7 @@ export default function AlertActionDialog({
     (item) => item.source === alert.id && item.member === alert.member,
   );
   return (
-    <Dialog title={`${titles[kind]} · Mock`} close={close}>
+    <Dialog title={liveCore ? titles[kind] : `${titles[kind]} · Mock`} close={close}>
       <form
         noValidate
         className="al-action-form"
@@ -95,6 +97,7 @@ export default function AlertActionDialog({
             <span>Resolution</span>
             <select name="resolution">
               <option>Reviewed — no further alert action</option>
+              {liveCore && <option value="False positive">False positive</option>}
               {linked && <option>Handed off to a case</option>}
               {alert.id === "AL-03" && store.reconciled && (
                 <option>Authoritative outcome received</option>
@@ -168,7 +171,7 @@ export default function AlertActionDialog({
         <div className="al-form-actions">
           <Button onClick={close}>Cancel</Button>
           <Button type="submit" primary disabled={kind === "link-case" && !eligible.length}>
-            Preview action
+            {liveCore ? "Confirm action" : "Preview action"}
           </Button>
         </div>
       </form>
