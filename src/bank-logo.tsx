@@ -12,6 +12,7 @@ const lapnetBankLogos: Record<string, string> = {
   BOC: "/banks/boc.webp",
   VTB: "/banks/vtb.webp",
   IDB: "/banks/idb.webp",
+  ACLE: "/banks/acleda.webp",
   ACLEDA: "/banks/acleda.webp",
   MJB: "/banks/mjb.jpg",
   MJBL: "/banks/mjb.jpg",

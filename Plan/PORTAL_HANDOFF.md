@@ -1,8 +1,8 @@
-# MonitorPortal — AI & Engineering Handoff (Delivery 84 packaged; app01 currently on Delivery 77)
+# MonitorPortal — AI & Engineering Handoff (Delivery 85 packaged; app01 currently on Delivery 84 portal + Delivery 77 shadow-worker)
 
 ## Current State
 - **Streamlined 12-Page / 4-Group Navigation (`src/demo-data.ts`, `src/App.tsx`, `src/operations.tsx`):**
-  - **Operations:** `Overview`, `Realtime Monitor`, `Monitors Member` (real-time 2s Core stream + 6s shadow status + `honest-animated-beam` live pulsing LAPNet network hub + live corridor & member latency/success analytics), `Transactions`, `Reports & Analytics`
+  - **Operations:** `Overview`, `Realtime Monitor`, `Monitors Member` (100% live Core stream with zero mock/demo data; all active member banks split evenly left & right with zero duplicates, matte `honest-animated-beam` aesthetic with Green/Blue/Orange health-legend beams, clickable inline Live Bank Detail Inspector with outgoing/incoming LAK, success rate, avg/P95 latency, corridors, and clickable latest live transactions), `Transactions`, `Reports & Analytics`
   - **Investigations:** `Alerts` (with embedded `Cases` tab), `Relationships`, `Lists`
   - **Governance:** `Rules & policies`, `WhatsApp` (with embedded `Alert Delivery Monitoring` tab)
   - **Administration:** `User Management`, `Health & rollout`
