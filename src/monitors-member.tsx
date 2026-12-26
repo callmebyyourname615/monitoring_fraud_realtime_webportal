@@ -92,6 +92,7 @@ export default function MonitorsMember({ o }: { o: Ops }) {
   const client = useMemo(() => createCorePortalClient("/api/portal/v1"), []);
   const [selectedBank, setSelectedBank] = useState<string>("");
   const [healthFilter, setHealthFilter] = useState<"all" | MemberHealth>("all");
+  const [pinnedCodes, setPinnedCodes] = useState<string[]>([]);
   const [liveRows, setLiveRows] = useState<Request[]>(() =>
     coreActive ? [...(o.core?.transactions ?? [])] : [],
   );
@@ -298,12 +299,25 @@ export default function MonitorsMember({ o }: { o: Ops }) {
         return { ...m, health };
       });
 
-      // Strictly NO duplicate members: split all real members evenly across left & right columns
+      const byCode = new Map(list.map((m) => [m.code, m]));
+
+      // Strictly NO duplicate members & FIXED permanent side/order (never swap sides or jump live)
+      const fullOrder: string[] = [...pinnedCodes];
+      const seenOrdered = new Set<string>(pinnedCodes);
+      for (const m of list) {
+        if (!seenOrdered.has(m.code)) {
+          fullOrder.push(m.code);
+          seenOrdered.add(m.code);
+        }
+      }
+
       const left: MemberStat[] = [];
       const right: MemberStat[] = [];
-      list.slice(0, MAX_SIDE_SLOTS * 2).forEach((m, idx) => {
-        if (idx % 2 === 0) left.push(m);
-        else right.push(m);
+      fullOrder.slice(0, MAX_SIDE_SLOTS * 2).forEach((code, pinnedIdx) => {
+        const stat = byCode.get(code);
+        if (!stat) return;
+        if (pinnedIdx % 2 === 0) left.push(stat);
+        else right.push(stat);
       });
 
       const corridorList = [...corridors.values()].sort(
@@ -318,7 +332,18 @@ export default function MonitorsMember({ o }: { o: Ops }) {
         scopedRows: filteredRows,
         openAlerts: shadowStats?.openAlerts ?? activeAlerts.length,
       };
-    }, [liveRows, o.scope, coreActive, o.core?.alerts, o.core?.alertStates, shadowStats]);
+    }, [liveRows, o.scope, coreActive, o.core?.alerts, o.core?.alertStates, shadowStats, pinnedCodes]);
+
+  // Append newly discovered member banks to the fixed slot order without ever moving existing banks
+  useEffect(() => {
+    if (memberStats.length === 0) return;
+    setPinnedCodes((prev) => {
+      const existing = new Set(prev);
+      const added = memberStats.filter((m) => !existing.has(m.code)).map((m) => m.code);
+      if (added.length === 0) return prev;
+      return [...prev, ...added];
+    });
+  }, [memberStats]);
 
   const selectedStat = memberStats.find((m) => m.code === selectedBank) ?? null;
   const selectedCorridors = selectedStat
