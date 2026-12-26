@@ -1,4 +1,12 @@
-# MonitorPortal — AI & Engineering Handoff (Delivery 85 packaged; app01 currently on Delivery 84 portal + Delivery 77 shadow-worker)
+# MonitorPortal — AI & Engineering Handoff (Delivery 85 packaged — 26 December 2026)
+
+## Release & Sync Status
+| Component | Version / Ref | Status |
+| --- | --- | --- |
+| **MonitorPortal Git (`main`)** | `79fb5de` (Delivery 85 source) | Pushed & verified (`tsc`, `i18n:check`, all 6 domain tests, `vite build` PASS) |
+| **Core Repo (`core/mariadb-paged35` & `main`)** | `f5510e6` | Synced with Delivery 85 handoff |
+| **Packaged Bundle (Mac)** | `/Users/macbookpro/Downloads/2/85/lmps-portal-core-app01-ffff7d71095a.tar.gz` | 38/38 E2E PASS; SHA256 `f9d98a38990fa1cc9b18100897063e370855fb7bcea877d5a8287ee8ec052d93` |
+| **`app01` Live Runtime** | `shadow-worker` Delivery 77 + `portal-live` Delivery 84 | Delivery 85 portal-only rollout pending manual operator SCP/restart |
 
 ## Current State
 - **Streamlined 12-Page / 4-Group Navigation (`src/demo-data.ts`, `src/App.tsx`, `src/operations.tsx`):**

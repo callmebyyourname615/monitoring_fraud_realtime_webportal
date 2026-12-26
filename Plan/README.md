@@ -1,15 +1,17 @@
 # MonitorPortal → Core support plan
 
-Status: **planning complete; integration not implemented by this review**. Reviewed on 21 December 2026. The owner's latest instruction is to implement and verify **Core independently first**, using this portal as the functional reference. UI wiring comes after its backend contracts work independently.
+**Current Status (26 December 2026 — Delivery 85):** **Live Core integration implemented and verified.** `MonitorPortal` (`main` @ `79fb5de`) runs against the standalone Core BFF (`/api/portal/v1/*` and `/api/portal/whatsapp/*`), locked to `Core connection` in production builds (`npm run build` strips all demo controls and synthetic generators).
 
-- [Core integration execution plan (24 Dec 2026 — Stages 0–7, 29-page mapping)](CORE_INTEGRATION_EXECUTION_PLAN.md)
+- **[Current AI & Engineering Handoff (Delivery 85)](PORTAL_HANDOFF.md)** — **Read this first for current live status, active 12-page/4-group navigation, and verification commands.**
+- [Core integration execution plan (Stages 0–7, historical 29-page mapping)](CORE_INTEGRATION_EXECUTION_PLAN.md)
 - [Core support plan and execution order](PORTAL_CORE_SUPPORT_PLAN.md)
 - [Every-page contract and acceptance matrix](PORTAL_PAGE_CONTRACT_MATRIX.md)
 - [WhatsApp connection, groups and delivery contract](WHATSAPP_CONNECTION_CONTRACT.md)
-- [Review evidence and limitations](review-20261221/review.json)
+- [Historical review evidence (21 Dec 2026)](review-20261221/review.json)
 
-Existing UI coverage: 26 main pages, including 3 intentionally disabled pages, plus Login and Synthetic Replay. Settings → WhatsApp is an additional owner-requested workflow being built separately by Profile 1; it was absent from the reviewed source snapshot.
-
-These documents specify required behavior, not completed endpoints or production readiness. Proposed paths use `/api/portal/v1`; existing `/api/sandbox` and synthetic gateway contracts remain separate. No source migration, running service, scoring, payment dispatch or WhatsApp account was changed during this review.
-
-The portable Git copy lives under `docs/portal/` on `docs/monitorportal-core-plan-20261221`, based on core source branch `core/si09-perf01` at `e2fdbf0`. This folder is a local mirror. Core's existing Plan and acceptance counts remain authoritative; PC00–PC09 are integration work-package IDs, not replacement P00–P11 acceptance phases.
+### Active Live Portal Surface (12 Pages / 4 Groups + Embedded Tabs)
+- **Operations:** `Overview`, `Realtime Monitor` (2s live auto-play stream), `Monitors Member` (100% live Core `honest-animated-beam` member hub, zero duplicates, matte flat aesthetic, Green/Blue/Orange legend, inline Live Bank Detail Inspector), `Transactions` (+ Detail), `Reports & Analytics` (live aggregation + real CSV/PDF export)
+- **Investigations:** `Alerts` (+ embedded `Cases` tab), `Relationships`, `Lists` (syncs `core-feedback.json`)
+- **Governance:** `Rules & policies`, `WhatsApp` (+ embedded `Alert Delivery Monitoring` tab, backed by live WAHA Gateway)
+- **Administration:** `User Management`, `Health & rollout`
+- **Safety Invariants:** Strictly Zero-PII, `ALERT_ONLY` (`blockingEnabled: false`, `productionReady: false`), cross-bank-only (`EASYTAX` excluded). Core's original `Plan` acceptance counts remain authoritative.
