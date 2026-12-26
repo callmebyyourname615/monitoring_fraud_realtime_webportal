@@ -1,12 +1,12 @@
 # Portal implementation status
 
-## Live Core Integration Status (26 December 2026 — Delivery 85)
+## Live Core Integration Status (26 December 2026 — Delivery 87)
 
 The portal is now wired to the live Core BFF (`/api/portal/v1/*` and `/api/portal/whatsapp/*`), locked to `Core connection` in production builds (`npm run build` removes demo controls and synthetic data generators), and consolidated into **12 active sidebar pages across 4 groups** (plus 2 embedded tabs):
 
 | Group | Active Live Core Pages |
 | --- | --- |
-| Operations | `Overview`; `Realtime Monitor` (auto-play 2s live stream); `Monitors Member` (100% live Core `honest-animated-beam` network hub, zero duplicates, matte flat aesthetic, Green/Blue/Orange legend, inline Live Bank Detail Inspector); `Transactions` + Detail (Lao rule explanations + all 27 LAPNet bank logos incl. `ACLE`, `Umoney.MB`, `MJB`); `Reports & Analytics` (live Core aggregation + real UTF-8 CSV & printable PDF export) |
+| Operations | `Overview`; `Realtime Monitor` (auto-play 2s live stream); `Monitors Member` (100% live Core `honest-animated-beam` network hub, zero duplicates, permanently pinned fixed left/right member slots, center-locked beam alignment, crisp fallback badge contrast, matte flat aesthetic, Green/Blue/Orange legend, inline Live Bank Detail Inspector); `Transactions` + Detail (Lao rule explanations + all 27 LAPNet bank logos incl. `ACLE`, `Umoney.MB`, `MJB`); `Reports & Analytics` (live Core aggregation + real UTF-8 CSV & printable PDF export) |
 | Investigations | `Alerts` + Detail (live Core acknowledge / resolve / false-positive / case link + embedded `Cases` tab); `Relationships`; `Lists` (live watchlist/restriction mutations synced to `core-feedback.json`) |
 | Governance | `Rules & policies` (58 official rules + adaptive `A001–A008`); `WhatsApp` (live WAHA Gateway + embedded `Alert Delivery Monitoring` tab) |
 | Administration | `User Management`; `Health & rollout` |
