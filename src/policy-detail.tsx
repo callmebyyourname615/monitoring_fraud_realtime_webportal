@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ownerName } from "./alert-data";
 import { AlertCard as Card, AlertPill as Pill } from "./alert-ui";
-import { rules } from "./demo-data";
+import { canSee, rules } from "./demo-data";
 import { listDate } from "./list-data";
 import type { Ops } from "./operations";
 import { policyTone, type PolicyAction, type PolicyRecord } from "./policy-data";
@@ -213,25 +213,27 @@ export default function PolicyDetail({
                   ],
                 ]}
               />
-              <Button
-                className="ls-full-button"
-                onClick={() =>
-                  o.go(
-                    "Approvals",
-                    record.id === "P-09"
-                      ? "APR-P09"
-                      : record.id === "P-07"
-                        ? "APV-P07-DEMO"
-                        : undefined,
-                  )
-                }
-              >
-                Open approval queue
-                <Icon name="arrow" size={15} />
-              </Button>
+              {canSee(o.person, "Approvals") && (
+                <Button
+                  className="ls-full-button"
+                  onClick={() =>
+                    o.go(
+                      "Approvals",
+                      record.id === "P-09"
+                        ? "APR-P09"
+                        : record.id === "P-07"
+                          ? "APV-P07-DEMO"
+                          : undefined,
+                    )
+                  }
+                >
+                  Open approval queue
+                  <Icon name="arrow" size={15} />
+                </Button>
+              )}
             </div>
           </Card>
-          {record.id === "P-08" && (
+          {record.id === "P-08" && canSee(o.person, "Simulations") && (
             <Card title="Stored comparison">
               <div className="al-card-body">
                 <Button className="ls-full-button" onClick={() => o.go("Simulations", "SIM-P08")}>

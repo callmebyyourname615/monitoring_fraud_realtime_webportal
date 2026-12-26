@@ -12,7 +12,7 @@ import { buildAccounts, requestValue, resolveAccount, successfulRequests } from 
 import { AlertPill as Pill } from "./alert-ui";
 import "./alerts.css";
 import { gsap, motion, Skeleton, useGSAP } from "./animation";
-import { outcome } from "./demo-data";
+import { canSee, outcome } from "./demo-data";
 import type { Ops } from "./operations";
 import { Button, Icon, lak, PageTitle } from "./portal-ui";
 import {
@@ -158,17 +158,19 @@ export default function Relationships({
         title="Relationships"
 
         action={
-          focus ? (
-            <Button onClick={() => go("Accounts", focus.id)}>
-              Open {focus.token} profile
-              <Icon name="arrow" size={16} />
-            </Button>
-          ) : (
-            <Button onClick={() => go("Accounts")}>
-              <Icon name="graph" size={16} />
-              Account directory
-            </Button>
-          )
+          canSee(o.person, "Accounts") ? (
+            focus ? (
+              <Button onClick={() => go("Accounts", focus.id)}>
+                Open {focus.token} profile
+                <Icon name="arrow" size={16} />
+              </Button>
+            ) : (
+              <Button onClick={() => go("Accounts")}>
+                <Icon name="graph" size={16} />
+                Account directory
+              </Button>
+            )
+          ) : undefined
         }
       />
 

@@ -248,7 +248,7 @@ export default function Overview({
       note: `${oldestUnknown.ref} · ${oldestUnknown.member} · ${age(oldestUnknown.time)} min`,
       type: "monitor",
       icon: "clock",
-      run: () => go("Reconciliation", oldestUnknown.id),
+      run: () => go("Transactions", oldestUnknown.id),
     });
   const alertRequest = rows.find((row) => row.id === "Q-01");
   if (alertRequest && store.alerts["AL-01"] !== "Closed")

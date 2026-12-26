@@ -228,18 +228,9 @@ export function useCorePortalState(active: boolean, personaId: string): CorePort
           alertsRes,
           deliveriesRes,
           casesRes,
-          notifRes,
           usersRes,
-          approvalsRes,
           listsRes,
-          simsRes,
           streamRes,
-          revRes,
-          membersRes,
-          latencyRes,
-          appealsRes,
-          memRepRes,
-          labelsRes,
           healthRes,
         ] = await Promise.allSettled([
           client.rules(controller.signal),
@@ -247,18 +238,9 @@ export function useCorePortalState(active: boolean, personaId: string): CorePort
           client.alerts(undefined, 100, controller.signal),
           client.deliveries(controller.signal),
           client.cases(controller.signal),
-          client.notifications(controller.signal),
           client.users(controller.signal),
-          client.approvals(controller.signal),
           client.lists(controller.signal),
-          client.simulations(controller.signal),
           client.transactionStream(undefined, controller.signal),
-          client.reversals(controller.signal),
-          client.memberMonitoring(undefined, controller.signal),
-          client.latency(controller.signal),
-          client.appeals(controller.signal),
-          client.memberReports(controller.signal),
-          client.labels(controller.signal),
           client.health(controller.signal),
         ]);
 
@@ -311,37 +293,10 @@ export function useCorePortalState(active: boolean, personaId: string): CorePort
             setCases,
           );
         }
-        if (notifRes.status === "fulfilled") {
-          const items = Array.isArray(notifRes.value.notifications)
-            ? notifRes.value.notifications
-            : [];
-          setIfChanged(
-            "notifications",
-            items.map((x) => mapCoreNotificationToPortal(x as Record<string, unknown>)),
-            setNotifications,
-          );
-          setIfChanged(
-            "notifRead",
-            items
-              .filter((x) => Boolean((x as Record<string, unknown>).read))
-              .map((x) => String((x as Record<string, unknown>).id ?? "")),
-            setNotificationReadIds,
-          );
-        }
         if (usersRes.status === "fulfilled") {
           setIfChanged("users", mapCoreUsersToDirectory(usersRes.value), setUserDirectory);
         } else if (isInitial) {
           setUserDirectory(emptyUserDirectory);
-        }
-        if (approvalsRes.status === "fulfilled") {
-          const items = Array.isArray(approvalsRes.value.approvals)
-            ? approvalsRes.value.approvals
-            : [];
-          setIfChanged(
-            "approvals",
-            items.map((x) => mapCoreApprovalToPortal(x as Record<string, unknown>)),
-            setApprovals,
-          );
         }
         if (listsRes.status === "fulfilled") {
           const items = Array.isArray(listsRes.value.lists) ? listsRes.value.lists : [];
@@ -351,16 +306,6 @@ export function useCorePortalState(active: boolean, personaId: string): CorePort
             setLists,
           );
         }
-        if (simsRes.status === "fulfilled") {
-          const items = Array.isArray(simsRes.value.simulations)
-            ? simsRes.value.simulations
-            : [];
-          setIfChanged(
-            "simulations",
-            items.map((x) => mapCoreSimulationToPortal(x as Record<string, unknown>)),
-            setSimulations,
-          );
-        }
         if (streamRes.status === "fulfilled") {
           const mapped = mapCoreStreamToRequests(streamRes.value);
           setTransactions((prev) => mergeRequests([...alertReqs, ...mapped.requests], prev));
@@ -368,25 +313,7 @@ export function useCorePortalState(active: boolean, personaId: string): CorePort
         } else if (alertReqs.length > 0) {
           setTransactions((prev) => mergeRequests(alertReqs, prev));
         }
-        if (revRes.status === "fulfilled") {
-          setIfChanged("reversals", mapCoreReversalsToPortal(revRes.value), setReversals);
-        }
-        if (membersRes.status === "fulfilled") {
-          setIfChanged("members", mapCoreMemberMonitoringToBanks(membersRes.value), setMonitoredBanks);
-        }
-        if (latencyRes.status === "fulfilled") {
-          setIfChanged("latency", mapCoreLatencyToRoutes(latencyRes.value), setLatencyRoutes);
-        }
         setIfChanged("reportJobs", mapCoreReportJobsToSnapshots({}), setReportJobs);
-        if (appealsRes.status === "fulfilled") {
-          setIfChanged("appeals", mapCoreAppealsToPortal(appealsRes.value), setAppeals);
-        }
-        if (memRepRes.status === "fulfilled") {
-          setIfChanged("memberReports", mapCoreMemberReportsToBatches(memRepRes.value), setMemberReports);
-        }
-        if (labelsRes.status === "fulfilled") {
-          setIfChanged("labels", mapCoreLabelsToPortal(labelsRes.value), setLabels);
-        }
         if (healthRes.status === "fulfilled") {
           setIfChanged("health", mapCoreHealthToServices(healthRes.value), setHealthServices);
         }
@@ -409,15 +336,11 @@ export function useCorePortalState(active: boolean, personaId: string): CorePort
     if (!active || liveTick === 0 || loggedPersona.current !== personaId) return;
     const controller = new AbortController();
     const poll = async () => {
-      const [streamRes, alertsRes, deliveriesRes, notifRes, membersRes, latencyRes, revRes, healthRes] =
+      const [streamRes, alertsRes, deliveriesRes, healthRes] =
         await Promise.allSettled([
           client.transactionStream(undefined, controller.signal),
           client.alerts(undefined, 100, controller.signal),
           client.deliveries(controller.signal),
-          client.notifications(controller.signal),
-          client.memberMonitoring(undefined, controller.signal),
-          client.latency(controller.signal),
-          client.reversals(controller.signal),
           client.health(controller.signal),
         ]);
       if (controller.signal.aborted) return;
@@ -440,19 +363,6 @@ export function useCorePortalState(active: boolean, personaId: string): CorePort
       if (deliveriesRes.status === "fulfilled") {
         const d = deliveriesRes.value as CoreDeliveriesResponse;
         setIfChanged("deliveries", d.deliveries.map(mapOutboxToDeliveryJob), setDeliveries);
-      }
-      if (notifRes.status === "fulfilled") {
-        const items = Array.isArray(notifRes.value.notifications) ? notifRes.value.notifications : [];
-        setIfChanged("notifications", items.map((x) => mapCoreNotificationToPortal(x as Record<string, unknown>)), setNotifications);
-      }
-      if (membersRes.status === "fulfilled") {
-        setIfChanged("members", mapCoreMemberMonitoringToBanks(membersRes.value), setMonitoredBanks);
-      }
-      if (latencyRes.status === "fulfilled") {
-        setIfChanged("latency", mapCoreLatencyToRoutes(latencyRes.value), setLatencyRoutes);
-      }
-      if (revRes.status === "fulfilled") {
-        setIfChanged("reversals", mapCoreReversalsToPortal(revRes.value), setReversals);
       }
       if (healthRes.status === "fulfilled") {
         setIfChanged("health", mapCoreHealthToServices(healthRes.value), setHealthServices);

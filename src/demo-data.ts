@@ -9,30 +9,19 @@ export const groups = [
   {
     label: "Operations",
     icon: "overview",
-    pages: [
-      "Overview",
-      "Realtime Monitor",
-      "Transactions",
-      "Reconciliation",
-      "Reversal Monitoring",
-      "Member Bank Monitoring",
-      "SLA & Latency Monitoring",
-      "Reports & Analytics",
-      "Notifications",
-      "Alert Delivery Monitoring",
-    ],
+    pages: ["Overview", "Realtime Monitor", "Transactions", "Reports & Analytics"],
   },
-  { label: "Investigations", icon: "briefcase", pages: ["Alerts", "Cases", "Appeals"] },
-  { label: "Intelligence", icon: "graph", pages: ["Accounts", "Relationships", "Lists"] },
-  { label: "Governance", icon: "shield", pages: ["Rules & policies", "Simulations", "Approvals"] },
-  { label: "Learning", icon: "layers", pages: ["Member reports", "Labels", "Models"] },
+  { label: "Investigations", icon: "briefcase", pages: ["Alerts", "Relationships", "Lists"] },
+  { label: "Governance", icon: "shield", pages: ["Rules & policies", "WhatsApp"] },
   {
     label: "Administration",
     icon: "settings",
-    pages: ["User Management", "Health & rollout", "Access", "Audit"],
+    pages: ["User Management", "Health & rollout"],
   },
-  { label: "WhatsApp", icon: "whatsapp", pages: ["WhatsApp"], direct: true },
 ];
+export const embeddedPages = new Set(["Cases", "Alert Delivery Monitoring"]);
+export const parentSidebarPage = (page: string) =>
+  page === "Cases" ? "Alerts" : page === "Alert Delivery Monitoring" ? "WhatsApp" : page;
 export const slug = (x: string) =>
   x === "Alert Delivery Monitoring"
     ? "alert-delivery"
@@ -48,32 +37,41 @@ export const people = [
   { id: "BA-08", initials: "TB", role: "Bank Admin", name: "Taylor Brook" },
 ];
 export type Person = (typeof people)[number];
-// Keep the implementations available while closing all navigation and direct routes.
-export const disabledPages = new Set(["Models", "Access", "Audit"]);
+// Keep the implementations available while closing cut/redundant navigation and direct routes.
+export const disabledPages = new Set([
+  "Models",
+  "Access",
+  "Audit",
+  "Reconciliation",
+  "Reversal Monitoring",
+  "Member Bank Monitoring",
+  "SLA & Latency Monitoring",
+  "Notifications",
+  "Appeals",
+  "Accounts",
+  "Simulations",
+  "Approvals",
+  "Member reports",
+  "Labels",
+]);
 export function canSee(person: Person, page: string) {
   if (disabledPages.has(page)) return false;
   if (page === "User Management") return canAccessUsers(person.id);
-  if (page === "Notifications") return true;
   if (page === "Alert Delivery Monitoring") return canViewDelivery(person.id);
   if (page === "WhatsApp") return canReadWhatsApp(person.id);
   if (person.id === "BA-08") return false;
   if (person.id === "MB-03")
     return [
+      "Overview",
       "Realtime Monitor",
       "Transactions",
-      "Reconciliation",
-      "Reversal Monitoring",
-      "Member Bank Monitoring",
-      "SLA & Latency Monitoring",
       "Reports & Analytics",
       "Alerts",
-      "Appeals",
-      "Member reports",
     ].includes(page);
-  if (person.id === "ML-04") return ["Models", "Member reports", "Approvals"].includes(page);
-  if (person.id === "SR-05") return ["Health & rollout", "Audit"].includes(page);
-  if (person.id === "AU-06") return ["Audit", "Approvals"].includes(page);
-  return groups.some((g) => g.pages.includes(page));
+  if (person.id === "ML-04") return ["Rules & policies", "Health & rollout"].includes(page);
+  if (person.id === "SR-05") return ["Health & rollout"].includes(page);
+  if (person.id === "AU-06") return ["Alerts", "Rules & policies"].includes(page);
+  return groups.some((g) => g.pages.includes(page)) || embeddedPages.has(page);
 }
 export const requests = [
   {

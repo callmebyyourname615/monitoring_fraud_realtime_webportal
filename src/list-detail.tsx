@@ -2,6 +2,7 @@ import { useState } from "react";
 import { buildAccounts } from "./account-data";
 import { ownerName } from "./alert-data";
 import { AlertCard as Card, AlertPill as Pill } from "./alert-ui";
+import { canSee } from "./demo-data";
 import { listDate, listStateTone, type ListAction, type ListEntry } from "./list-data";
 import type { Ops } from "./operations";
 import { Button, Facts, Icon } from "./portal-ui";
@@ -254,7 +255,7 @@ export default function ListDetail({
             <div className="al-card-body">
               <strong className="ls-context-token">{entry.token}</strong>
 
-              {account && (
+              {account && canSee(o.person, "Accounts") && (
                 <Button className="ls-full-button" onClick={() => o.go("Accounts", account.id)}>
                   Open account profile
                   <Icon name="arrow" size={15} />

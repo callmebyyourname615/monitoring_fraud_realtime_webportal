@@ -1,7 +1,16 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { PortalLoader, Skeleton, animateIn, gsap, motion, useGSAP } from "./animation";
-import { canSee, groups, initial, people, slug, type Store } from "./demo-data";
+import {
+  canSee,
+  embeddedPages,
+  groups,
+  initial,
+  parentSidebarPage,
+  people,
+  slug,
+  type Store,
+} from "./demo-data";
 import { message, setLocale, useLocale } from "./i18n/core";
 import LanguageFlag from "./language-flag";
 import AppbarContext from "./appbar-context";
@@ -20,7 +29,8 @@ import { useToast } from "./toast";
 import { useCorePortalState } from "./core-adapter/use-core-portal";
 
 const readRoute = () => decodeURIComponent(location.hash.slice(1) || "overview").split("/");
-const locate = (key: string) => groups.flatMap((g) => g.pages).find((p) => slug(p) === key);
+const allNavPages = [...groups.flatMap((g) => g.pages), ...embeddedPages];
+const locate = (key: string) => allNavPages.find((p) => slug(p) === key);
 const AuthUI = lazy(() => import("@/components/ui/auth-fuse"));
 // Start the prototype with its administrator demo; other identities remain selectable.
 const defaultDemoPerson = people.find((person) => person.id === "LA-07") ?? people[0];
@@ -42,7 +52,10 @@ export default function App() {
   const [session, setSession] = useState("Active");
   const [search, setSearch] = useState("");
   const [selectedNavGroup, setSelectedNavGroup] = useState(
-    () => groups.find((g) => g.pages.some((p) => slug(p) === readRoute()[0]))?.label ?? "",
+    () => {
+      const initialPage = parentSidebarPage(locate(readRoute()[0]) ?? "");
+      return groups.find((g) => g.pages.includes(initialPage))?.label ?? "";
+    },
   );
   const [openGroups, setOpenGroups] = useState<string[]>(() =>
     selectedNavGroup ? [selectedNavGroup] : [],
@@ -63,8 +76,9 @@ export default function App() {
   const content = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLElement>(null);
   const page = locate(route[0]) ?? "Unavailable";
+  const sidebarPage = parentSidebarPage(page);
   const isLogin = route[0] === "login";
-  const group = groups.find((g) => g.pages.includes(page));
+  const group = groups.find((g) => g.pages.includes(sidebarPage));
   const replay = mode === "Synthetic replay";
   const coreMode = mode === "Core connection";
   const core = useCorePortalState(coreMode && session === "Active", person.id);
@@ -103,7 +117,7 @@ export default function App() {
     setRoute([nextPage, id ?? ""]);
     setOverlay("");
     if (!preserveViewport) main.current?.scrollTo(0, 0);
-    const next = groups.find((g) => g.pages.includes(name));
+    const next = groups.find((g) => g.pages.includes(parentSidebarPage(name)));
     if (next) revealNavigationGroup(next.label);
   };
   useEffect(() => {
@@ -113,7 +127,8 @@ export default function App() {
       routePage.current = next[0];
       setRoute(next);
       setOverlay("");
-      const found = groups.find((g) => g.pages.some((p) => slug(p) === next[0]));
+      const resolved = parentSidebarPage(locate(next[0]) ?? "");
+      const found = groups.find((g) => g.pages.includes(resolved));
       if (found) revealNavigationGroup(found.label);
       if (!preserveViewport) main.current?.scrollTo(0, 0);
     };
@@ -161,7 +176,7 @@ export default function App() {
   const visibleGroups = groups.filter((g) =>
     replay ? g.label === "Replay" : g.label !== "Replay" && g.pages.some((p) => canSee(person, p)),
   );
-  const notificationsAllowed = !replay && session === "Active" && canSee(actor, "Notifications");
+  const notificationsAllowed = !replay && session === "Active" && canSee(actor, "Alerts");
   const notificationAccess: NotificationAccess = {
     bank: memberScope,
     bankStaff: bankIdentity,
@@ -175,7 +190,13 @@ export default function App() {
       ? core.notifications
       : scopedNotifications(notificationAccess)
     : [];
-  const unread = visibleNotifications.filter((item) => !notificationRead.includes(item.id)).length;
+  const unread = core.active
+    ? core.alerts.filter(
+        (item) =>
+          (memberScope === "All permitted members" || item.member === memberScope) &&
+          core.alertStates[item.id] !== "Closed",
+      ).length
+    : visibleNotifications.filter((item) => !notificationRead.includes(item.id)).length;
   const changeNotificationRead = (ids: string[], read: boolean) => {
     if (!notificationsAllowed) return;
     if (core.active) void core.markNotificationsRead(ids, read);
@@ -191,7 +212,7 @@ export default function App() {
   };
   const openNotifications = () => {
     setSearch("");
-    go("Notifications");
+    go("Alerts");
   };
   const changeUserDirectory = (command: UserCommand): { error?: string; id?: string } => {
     if (session !== "Active" || replay || !canSee(person, "User Management"))
@@ -333,7 +354,7 @@ export default function App() {
                 : []
             }
             activeGroup={group?.label}
-            page={page}
+            page={sidebarPage}
             selectedGroup={selectedNavGroup}
             onSelectedGroupChange={setSelectedNavGroup}
             expandedGroups={openGroups}
@@ -388,7 +409,7 @@ export default function App() {
             )}
             <button
               aria-label={message("Notifications, {count} unread", locale, { count: unread })}
-              aria-current={page === "Notifications" ? "page" : undefined}
+              aria-current={sidebarPage === "Alerts" ? "page" : undefined}
               disabled={!notificationsAllowed}
               onClick={openNotifications}
               className="relative grid min-h-11 min-w-11 place-items-center rounded-control text-sub hover:bg-line/60 hover:text-ink disabled:opacity-40 disabled:cursor-not-allowed max-[480px]:hidden"

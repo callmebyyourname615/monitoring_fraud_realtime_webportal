@@ -317,6 +317,54 @@ export default function Operations(p: Props) {
       </div>
     </div>
   );
+  const renderWorkspaceTabs = (
+    items: { page: string; icon: string; count?: number }[],
+    current: string,
+  ) => (
+    <div
+      role="tablist"
+      className="mb-4 flex flex-wrap items-center gap-1.5 border-b border-edge pb-3"
+    >
+      {items.map((item) => {
+        const activeTab = current === item.page;
+        return (
+          <button
+            key={item.page}
+            type="button"
+            role="tab"
+            aria-selected={activeTab}
+            onClick={() => go(item.page)}
+            className={`inline-flex items-center gap-2 rounded-control border px-3.5 py-2 text-sm font-semibold transition-colors ${
+              activeTab
+                ? "border-focus-ring/50 bg-focus-ring/12 text-ink"
+                : "border-transparent bg-transparent text-sub hover:border-line hover:bg-panel/60 hover:text-ink"
+            }`}
+          >
+            <Icon name={item.icon} size={15} />
+            <span>{item.page}</span>
+            {typeof item.count === "number" && (
+              <span className="rounded-full bg-line/80 px-2 py-0.5 text-xs font-bold text-sub">
+                {item.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+  const openAlertsCount = p.core?.active
+    ? p.core.alerts.filter(
+        (a) =>
+          (p.scope === "All permitted members" || a.member === p.scope) &&
+          p.core!.alertStates[a.id] !== "Closed",
+      ).length
+    : undefined;
+  const openCasesCount = p.store.cases.filter(
+    (c) =>
+      c.status !== "Resolved" && (p.scope === "All permitted members" || c.member === p.scope),
+  ).length;
+  const deliveriesCount = p.core?.active ? p.core.deliveries.length : undefined;
+
   let view: ReactNode;
   if (page === "Realtime Monitor") {
     return (
@@ -347,15 +395,25 @@ export default function Operations(p: Props) {
     );
   } else if (page === "WhatsApp") {
     return (
-      <Suspense
-        fallback={
-          <div aria-busy="true" aria-label="Loading WhatsApp settings">
-            <Skeleton className="h-96" />
-          </div>
-        }
-      >
-        <WhatsApp o={o} demo={whatsAppDemo} />
-      </Suspense>
+      <>
+        {canSee(p.person, "Alert Delivery Monitoring") &&
+          renderWorkspaceTabs(
+            [
+              { page: "WhatsApp", icon: "whatsapp" },
+              { page: "Alert Delivery Monitoring", icon: "activity", count: deliveriesCount },
+            ],
+            "WhatsApp",
+          )}
+        <Suspense
+          fallback={
+            <div aria-busy="true" aria-label="Loading WhatsApp settings">
+              <Skeleton className="h-96" />
+            </div>
+          }
+        >
+          <WhatsApp o={o} demo={whatsAppDemo} />
+        </Suspense>
+      </>
     );
   } else if (page === "User Management") {
     return (
@@ -373,17 +431,27 @@ export default function Operations(p: Props) {
     );
   } else if (page === "Alert Delivery Monitoring") {
     return (
-      <Suspense
-        fallback={
-          <div aria-busy="true" aria-label="Loading alert deliveries" className="grid gap-6">
-            <Skeleton className="h-20" />
-            <Skeleton className="h-28" />
-            <Skeleton className="h-96" />
-          </div>
-        }
-      >
-        <AlertDelivery o={o} filters={deliveryFilters} setFilters={setDeliveryFilters} />
-      </Suspense>
+      <>
+        {canSee(p.person, "WhatsApp") &&
+          renderWorkspaceTabs(
+            [
+              { page: "WhatsApp", icon: "whatsapp" },
+              { page: "Alert Delivery Monitoring", icon: "activity", count: deliveriesCount },
+            ],
+            "Alert Delivery Monitoring",
+          )}
+        <Suspense
+          fallback={
+            <div aria-busy="true" aria-label="Loading alert deliveries" className="grid gap-6">
+              <Skeleton className="h-20" />
+              <Skeleton className="h-28" />
+              <Skeleton className="h-96" />
+            </div>
+          }
+        >
+          <AlertDelivery o={o} filters={deliveryFilters} setFilters={setDeliveryFilters} />
+        </Suspense>
+      </>
     );
   } else if (page === "Notifications") {
     return (
@@ -429,31 +497,51 @@ export default function Operations(p: Props) {
     );
   } else if (page === "Alerts") {
     return (
-      <Suspense
-        fallback={
-          <div aria-busy="true" aria-label="Loading alerts" className="grid gap-6">
-            <Skeleton className="h-20" />
-            <Skeleton className="h-28" />
-            <Skeleton className="h-80" />
-          </div>
-        }
-      >
-        <Alerts o={o} filters={alertFilters} setFilters={setAlertFilters} />
-      </Suspense>
+      <>
+        {canSee(p.person, "Cases") &&
+          renderWorkspaceTabs(
+            [
+              { page: "Alerts", icon: "bell", count: openAlertsCount },
+              { page: "Cases", icon: "briefcase", count: openCasesCount },
+            ],
+            "Alerts",
+          )}
+        <Suspense
+          fallback={
+            <div aria-busy="true" aria-label="Loading alerts" className="grid gap-6">
+              <Skeleton className="h-20" />
+              <Skeleton className="h-28" />
+              <Skeleton className="h-80" />
+            </div>
+          }
+        >
+          <Alerts o={o} filters={alertFilters} setFilters={setAlertFilters} />
+        </Suspense>
+      </>
     );
   } else if (page === "Cases") {
     return (
-      <Suspense
-        fallback={
-          <div aria-busy="true" aria-label="Loading cases" className="grid gap-6">
-            <Skeleton className="h-20" />
-            <Skeleton className="h-28" />
-            <Skeleton className="h-96" />
-          </div>
-        }
-      >
-        <Cases o={o} filters={caseFilters} setFilters={setCaseFilters} />
-      </Suspense>
+      <>
+        {canSee(p.person, "Alerts") &&
+          renderWorkspaceTabs(
+            [
+              { page: "Alerts", icon: "bell", count: openAlertsCount },
+              { page: "Cases", icon: "briefcase", count: openCasesCount },
+            ],
+            "Cases",
+          )}
+        <Suspense
+          fallback={
+            <div aria-busy="true" aria-label="Loading cases" className="grid gap-6">
+              <Skeleton className="h-20" />
+              <Skeleton className="h-28" />
+              <Skeleton className="h-96" />
+            </div>
+          }
+        >
+          <Cases o={o} filters={caseFilters} setFilters={setCaseFilters} />
+        </Suspense>
+      </>
     );
   } else if (page === "Reconciliation") {
     return (
